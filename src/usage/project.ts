@@ -74,7 +74,9 @@ function findConfig(dir: string, explicit: string | undefined): string | undefin
   return existsSync(own) ? own : undefined;
 }
 
-function readConfig(configPath: string, warnings: string[]): ProjectConfig {
+function readConfig(rawConfigPath: string, warnings: string[]): ProjectConfig {
+  // The compiler API asserts on its own normalised form, so hand it forward slashes on every OS.
+  const configPath = rawConfigPath.replace(/\\/g, '/');
   const read = ts.readConfigFile(configPath, (f) => ts.sys.readFile(f));
   if (read.error) throw new ProjectError(`cannot read ${configPath}: ${format(read.error)}`);
   const dir = dirname(configPath);
