@@ -101,6 +101,9 @@ export interface DiffSummary {
 
 export type SiteKind = 'import' | 'use';
 
+/** How a symbol is used at a site (checker-based scanner only). */
+export type UsageKind = 'import' | 'call' | 'construct' | 'reference' | 'type' | 'extends' | 'implements';
+
 /** A place in the user's project that references a symbol of the analysed package. */
 export interface CallSite {
   file: string;
@@ -110,6 +113,13 @@ export interface CallSite {
   symbol: string;
   kind: SiteKind;
   text: string;
+  /** Member path below the export, e.g. `Store.fetch` (checker-based scanner only). */
+  path?: string;
+  /** Module specifier the symbol was imported from, when known, e.g. `pkg/sub`. */
+  module?: string;
+  usage?: UsageKind;
+  /** Source text of each argument for calls and constructions, truncated. */
+  args?: string[];
 }
 
 export interface ImpactedSymbol {

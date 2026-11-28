@@ -5,7 +5,8 @@ import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
 import { buildReport, renderJson, renderMarkdown } from '../report/index.js';
-import { scanProject } from '../usage/index.js';
+import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
+import type { CallSite } from '../model/types.js';
 import type { OutputFormat } from './args.js';
 
 export interface SpecResolver {
@@ -57,6 +58,29 @@ export function createResolver(cfg: ResolverConfig = {}): PackageResolver {
 const noticeFor = (p: ResolvedPackage): string | null =>
   p.typesVersion ? `${p.label}: no bundled types, using @types ${p.typesVersion}` : null;
 
+/**
+ * Call sites of `name` in the project: resolved through the type checker when the package is installed
+ * there, otherwise found syntactically from import statements.
+ */
+function findSites(opts: RunOptions, name: string, warn: (msg: string) => void): CallSite[] {
+  const project = opts.project;
+  if (!project) return [];
+  const skipped = new Set<string>();
+  const onSkip = (f: string): void => {
+    if (!skipped.has(f)) warn(`skipped ${f} (file too large)`);
+    skipped.add(f);
+  };
+  const limit = opts.maxFiles ? { maxFiles: opts.maxFiles } : {};
+  try {
+    const resolved = resolveUsages(loadProject(project, limit), name, { onSkip });
+    if (resolved.length) return resolved;
+  } catch (err) {
+    if (!(err instanceof ProjectError)) throw err;
+    warn(`${err.message}; falling back to a syntactic scan`);
+  }
+  return scanProject(project, name, { ...limit, onSkip });
+}
+
 /** Resolve both versions, diff their public APIs, scan the project and render the report. */
 export async function run(opts: RunOptions, { resolver, warn = () => undefined }: RunDeps): Promise<RunResult> {
   const [a, b] = await Promise.all([resolver.resolve(opts.old), resolver.resolve(opts.new)]);
@@ -68,13 +92,7 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined }
   const newPkg = extractPackage(b.dir);
   const entries = diffApi(oldPkg.api, newPkg.api);
   const name = newPkg.name ?? oldPkg.name;
-  const sites =
-    opts.project && name
-      ? scanProject(opts.project, name, {
-          ...(opts.maxFiles ? { maxFiles: opts.maxFiles } : {}),
-          onSkip: (f) => { warn(`skipped ${f} (file too large)`); },
-        })
-      : [];
+  const sites = opts.project && name ? findSites(opts, name, warn) : [];
   const report = buildReport(entries, sites, {
     pkg: name,
     oldLabel: oldPkg.version ?? a.label,
