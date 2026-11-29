@@ -1,10 +1,27 @@
 // Markdown renderer, suitable for a PR comment.
-import type { ApiChange, ImpactedSymbol, Report } from '../model/types.js';
+import type { ApiChange, Finding, ImpactedSymbol, Report } from '../model/types.js';
 
 const MAX_SITES = 10;
+const MAX_FINDINGS = 25;
 
 const code = (s: string): string => `\`${s.replace(/`/g, "'")}\``;
 const label = (c: Pick<ApiChange | ImpactedSymbol, 'breaking'>): string => (c.breaking ? 'breaking' : 'compatible');
+const PROVENANCE: Record<string, string> = {
+  'structural,semantic': 'type-check + API diff',
+  semantic: 'type-check',
+  structural: 'API diff',
+};
+const provenance = (f: Finding): string => PROVENANCE[f.engines.join(',')] ?? f.engines.join(' + ');
+
+function findingLines(f: Finding): string[] {
+  const head = `- ${f.severity === 'breaking' ? '✖' : '⚠'} ${code(`${f.file}:${f.line}:${f.column}`)} ${code(f.path)} _(${provenance(f)})_`;
+  const detail = f.semantic ? `TS${f.semantic.code}: ${f.semantic.message.split('\n')[0] ?? ''}` : (f.structural?.reasons[0] ?? f.structural?.deprecated ?? '');
+  const lines = [head];
+  if (detail) lines.push(`  - ${detail}`);
+  if (f.semantic && f.structural?.reasons[0]) lines.push(`  - ${f.structural.reasons[0]}`);
+  return lines;
+}
+
 const plural = (n: number, one: string, many = `${one}s`): string => (n === 1 ? one : many);
 
 export function renderMarkdown(report: Report): string {
@@ -20,6 +37,11 @@ export function renderMarkdown(report: Report): string {
     out.push('', s.callSites
       ? `**${s.callSites} ${plural(s.callSites, 'place')} in your code touch${s.callSites === 1 ? 'es' : ''} changed APIs** (${s.impactedSymbols} ${plural(s.impactedSymbols, 'symbol')}).`
       : 'None of your call sites use a changed API.');
+  }
+  if (report.findings.length) {
+    out.push('', `### Findings (${report.summary.confirmed} confirmed by the type-check)`, '');
+    for (const f of report.findings.slice(0, MAX_FINDINGS)) out.push(...findingLines(f));
+    if (report.findings.length > MAX_FINDINGS) out.push(`- … and ${report.findings.length - MAX_FINDINGS} more`);
   }
   if (report.impacted.length) {
     out.push('', '### Affected call sites');

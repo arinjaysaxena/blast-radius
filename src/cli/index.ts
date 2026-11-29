@@ -41,7 +41,7 @@ export async function main(argv: readonly string[], deps: MainDeps = {}): Promis
     const { report, text } = await run(opts, { resolver, warn: (m) => { warn(`warning: ${m}`); } });
     if (opts.out) writeFileSync(opts.out, text);
     else log(text.replace(/\n$/, ''));
-    return opts.failOnBreaking && report.summary.breaking > 0 ? 1 : 0;
+    return opts.failOnBreaking && (report.summary.breaking > 0 || report.summary.confirmed > 0) ? 1 : 0;
   } catch (e) {
     warn(`error: ${e instanceof Error ? e.message : String(e)}`);
     return 2;

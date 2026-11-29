@@ -131,9 +131,58 @@ export interface ImpactedSymbol {
   sites: Pick<CallSite, 'file' | 'line' | 'column' | 'kind'>[];
 }
 
+/** Which analysis produced a finding: the API diff explains what changed, the type-check proves it breaks here. */
+export type Engine = 'structural' | 'semantic';
+export type FindingSeverity = 'breaking' | 'deprecated';
+
+/** What the structural engine knows about the change behind a finding. */
+export interface StructuralEvidence {
+  change: ChangeKind;
+  reasons: string[];
+  rules?: string[];
+  confidence?: number;
+  renamedTo?: string;
+  deprecated?: string;
+}
+
+/** A compiler diagnostic that appears only when the project is compiled against the new version. */
+export interface SemanticEvidence {
+  /** TypeScript diagnostic code, e.g. 2339. */
+  code: number;
+  message: string;
+}
+
+/** One place in the user's code that an upgrade affects, with the evidence from each engine that saw it. */
+export interface Finding {
+  id: string;
+  severity: FindingSeverity;
+  /** Exported name from the package. */
+  symbol: string;
+  /** Member path below the export (equals `symbol` for the export itself). */
+  path: string;
+  file: string;
+  line: number;
+  column: number;
+  /** Engines that reported this location; `semantic` means the type-check proved the break. */
+  engines: Engine[];
+  structural?: StructuralEvidence;
+  semantic?: SemanticEvidence;
+}
+
+/** How the semantic engine ran; absent from reports of analyses that did not scan a project. */
+export interface SemanticRun {
+  filesChecked: number;
+  /** New diagnostics ignored because no package usage sits on their lines. */
+  unrelated: number;
+}
+
 export interface ReportSummary extends DiffSummary {
   impactedSymbols: number;
   callSites: number;
+  /** Findings in `Report.findings`. */
+  findings: number;
+  /** Findings whose break was proven by the semantic engine. */
+  confirmed: number;
 }
 
 /** The complete, serialisable result of one analysis. */
@@ -146,4 +195,6 @@ export interface Report {
   changes: ApiChange[];
   impacted: ImpactedSymbol[];
   untouched: string[];
+  findings: Finding[];
+  semantic: SemanticRun | null;
 }

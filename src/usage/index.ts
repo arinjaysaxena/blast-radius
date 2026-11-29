@@ -1,6 +1,6 @@
 export { MAX_FILE_BYTES, listSourceFiles, matchesPackage, scanProject, scanSource } from './scan.js';
 export type { ScanOptions } from './scan.js';
-export { packageFileMatcher, resolveUsages } from './resolve.js';
+export { packageFileMatcher, resolveUsages, withoutOversized } from './resolve.js';
 export type { ResolveOptions } from './resolve.js';
 export { mapChangesToSites } from './map.js';
 export type { MappedChanges } from './map.js';

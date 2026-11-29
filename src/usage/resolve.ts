@@ -279,7 +279,8 @@ class FileResolver {
   }
 }
 
-function withoutOversized(project: LoadedProject, maxBytes: number, onSkip: ((rel: string) => void) | undefined): LoadedProject {
+/** The project minus files larger than `maxBytes` (bundles, generated code), reporting each skipped one. */
+export function withoutOversized(project: LoadedProject, maxBytes: number, onSkip: ((rel: string) => void) | undefined): LoadedProject {
   const fileNames = project.fileNames.filter((f) => {
     let size = 0;
     try {

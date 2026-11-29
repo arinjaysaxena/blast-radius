@@ -1,24 +1,30 @@
 // Combine diff entries and call sites into one report object.
 import { summarize } from '../diff/diff.js';
 import type { ApiChange, CallSite, Report } from '../model/types.js';
+import type { UpgradeResult } from '../upgrade/delta.js';
 import { mapChangesToSites } from '../usage/map.js';
+import { mergeFindings } from './merge.js';
 
 export interface ReportMeta {
   pkg?: string | null;
   oldLabel?: string;
   newLabel?: string;
   scanned?: boolean;
+  /** Result of the semantic engine; omit when it did not run. */
+  upgrade?: Pick<UpgradeResult, 'findings' | 'filesChecked' | 'unrelated'> | null;
 }
 
 /** `sites` may be empty when no project was scanned. */
 export function buildReport(entries: ApiChange[], sites: CallSite[], meta: ReportMeta = {}): Report {
   const mapped = mapChangesToSites(entries, sites);
+  const findings = mergeFindings(entries, sites, meta.upgrade?.findings ?? []);
   return {
     package: meta.pkg ?? null,
     from: meta.oldLabel ?? 'old',
     to: meta.newLabel ?? 'new',
     scanned: Boolean(meta.scanned),
-    summary: { ...summarize(entries), impactedSymbols: mapped.impacted.length, callSites: mapped.totalSites },
+    summary: { ...summarize(entries), impactedSymbols: mapped.impacted.length, callSites: mapped.totalSites,
+      findings: findings.length, confirmed: findings.filter((f) => f.engines.includes('semantic')).length },
     changes: entries,
     impacted: mapped.impacted.map(({ entry, sites: s }) => ({
       name: entry.name,
@@ -29,5 +35,7 @@ export function buildReport(entries: ApiChange[], sites: CallSite[], meta: Repor
       sites: s.map((x) => ({ file: x.file, line: x.line, column: x.column, kind: x.kind })),
     })),
     untouched: mapped.untouched.map((e) => e.name),
+    findings,
+    semantic: meta.upgrade ? { filesChecked: meta.upgrade.filesChecked, unrelated: meta.upgrade.unrelated } : null,
   };
 }

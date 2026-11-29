@@ -5,7 +5,10 @@ import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
 import { buildReport, renderJson, renderMarkdown } from '../report/index.js';
+import { checkUpgrade } from '../upgrade/index.js';
+import type { UpgradeResult } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
+import type { LoadedProject } from '../usage/index.js';
 import type { CallSite } from '../model/types.js';
 import type { OutputFormat } from './args.js';
 
@@ -58,27 +61,43 @@ export function createResolver(cfg: ResolverConfig = {}): PackageResolver {
 const noticeFor = (p: ResolvedPackage): string | null =>
   p.typesVersion ? `${p.label}: no bundled types, using @types ${p.typesVersion}` : null;
 
+interface Usage {
+  sites: CallSite[];
+  upgrade: UpgradeResult | null;
+}
+
 /**
- * Call sites of `name` in the project: resolved through the type checker when the package is installed
- * there, otherwise found syntactically from import statements.
+ * Call sites of `name` in the project plus the semantic upgrade check. The sites are resolved through the type
+ * checker against the old version (so the package need not be installed); a project that cannot be loaded, or one
+ * with no checker-resolvable usage, falls back to a syntactic scan of import statements.
  */
-function findSites(opts: RunOptions, name: string, warn: (msg: string) => void): CallSite[] {
+function analyseProject(opts: RunOptions, name: string, dirs: { oldDir: string; newDir: string }, warn: (msg: string) => void): Usage {
   const project = opts.project;
-  if (!project) return [];
+  if (!project) return { sites: [], upgrade: null };
   const skipped = new Set<string>();
   const onSkip = (f: string): void => {
     if (!skipped.has(f)) warn(`skipped ${f} (file too large)`);
     skipped.add(f);
   };
   const limit = opts.maxFiles ? { maxFiles: opts.maxFiles } : {};
+  let loaded: LoadedProject | null = null;
   try {
-    const resolved = resolveUsages(loadProject(project, limit), name, { onSkip });
-    if (resolved.length) return resolved;
+    loaded = loadProject(project, limit);
   } catch (err) {
     if (!(err instanceof ProjectError)) throw err;
     warn(`${err.message}; falling back to a syntactic scan`);
   }
-  return scanProject(project, name, { ...limit, onSkip });
+  let upgrade: UpgradeResult | null = null;
+  if (loaded) {
+    try {
+      upgrade = checkUpgrade(loaded, { pkg: name, ...dirs, resolve: { onSkip } });
+    } catch (err) {
+      warn(`upgrade type-check failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    const sites = upgrade?.sites.length ? upgrade.sites : resolveUsages(loaded, name, { onSkip, packageDirs: [dirs.oldDir] });
+    if (sites.length) return { sites, upgrade };
+  }
+  return { sites: scanProject(project, name, { ...limit, onSkip }), upgrade };
 }
 
 /** Resolve both versions, diff their public APIs, scan the project and render the report. */
@@ -92,12 +111,13 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined }
   const newPkg = extractPackage(b.dir);
   const entries = diffApi(oldPkg.api, newPkg.api);
   const name = newPkg.name ?? oldPkg.name;
-  const sites = opts.project && name ? findSites(opts, name, warn) : [];
+  const { sites, upgrade } = opts.project && name ? analyseProject(opts, name, { oldDir: a.dir, newDir: b.dir }, warn) : { sites: [], upgrade: null };
   const report = buildReport(entries, sites, {
     pkg: name,
     oldLabel: oldPkg.version ?? a.label,
     newLabel: newPkg.version ?? b.label,
     scanned: Boolean(opts.project),
+    upgrade,
   });
   return { report, text: opts.format === 'json' ? renderJson(report) : renderMarkdown(report) };
 }

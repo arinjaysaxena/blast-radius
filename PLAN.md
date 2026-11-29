@@ -37,7 +37,7 @@ Rules for v1:
 ## Milestone 6: virtual upgrade type-check (2026-12-02)
 - [x] Overlay `CompilerHost` resolving the package to the cached new version
 - [x] Old-vs-new diagnostic delta limited to reachable files; map diagnostics to call sites
-- [ ] Merge structural and semantic findings into one report with per-finding provenance
+- [x] Merge structural and semantic findings into one report with per-finding provenance
 
 ## Milestone 7: outputs + Action (2026-12-03)
 - [ ] Terminal renderer with code frames and `--fail-on`

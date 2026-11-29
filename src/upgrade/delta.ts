@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import type { CallSite } from '../model/types.js';
 import { createPrograms, relPosix } from '../usage/project.js';
 import type { LoadedProject } from '../usage/project.js';
-import { resolveUsages } from '../usage/resolve.js';
+import { resolveUsages, withoutOversized } from '../usage/resolve.js';
+import { MAX_FILE_BYTES } from '../usage/scan.js';
 import type { ResolveOptions } from '../usage/resolve.js';
 import { createOverlayHost } from './host.js';
 
@@ -124,7 +125,8 @@ function attribute(d: Diag, sites: CallSite[]): CallSite | undefined {
  * Compile the project twice, with `pkg` resolving to `oldDir` and then to `newDir`, and report the diagnostics that
  * appear only with the new version and sit on a line that uses the package.
  */
-export function checkUpgrade(project: LoadedProject, opts: UpgradeCheckOptions): UpgradeResult {
+export function checkUpgrade(loaded: LoadedProject, opts: UpgradeCheckOptions): UpgradeResult {
+  const project = withoutOversized(loaded, opts.resolve?.maxBytes ?? MAX_FILE_BYTES, opts.resolve?.onSkip);
   const root = posix(project.root);
   const before = diagnosticsFor(project, opts.pkg, opts.oldDir);
   const after = diagnosticsFor(project, opts.pkg, opts.newDir);
