@@ -2,7 +2,7 @@
 import ts from 'typescript';
 import type { CallSite, UsageKind } from '../model/types.js';
 import { createPrograms, relPosix } from './project.js';
-import type { LoadedProject } from './project.js';
+import type { HostSource, LoadedProject } from './project.js';
 import { MAX_FILE_BYTES, matchesPackage } from './scan.js';
 import { statSync } from 'node:fs';
 
@@ -16,7 +16,7 @@ export interface ResolveOptions {
   /** Called with the project-relative path of every skipped file. */
   onSkip?: (relPath: string) => void;
   /** Compiler host override, e.g. one that resolves the package to a cached version. */
-  host?: ts.CompilerHost;
+  host?: HostSource;
 }
 
 const posix = (p: string): string => p.replace(/\\/g, '/');

@@ -133,6 +133,9 @@ export function loadProject(dir: string, opts: LoadOptions = {}): LoadedProject 
 /** Project-relative posix path, for stable display and tests. */
 export const relPosix = (root: string, file: string): string => relative(root, file).split(sep).join('/');
 
+/** A compiler host, or a factory called with each config's options (hosts depend on `target`/`lib`). */
+export type HostSource = ts.CompilerHost | ((options: ts.CompilerOptions) => ts.CompilerHost);
+
 export interface ConfigProgram {
   config: ProjectConfig;
   program: ts.Program;
@@ -142,7 +145,7 @@ export interface ConfigProgram {
  * One `ts.Program` per config, each with its own options (so `paths` and `baseUrl` of every referenced
  * project apply to its own files). Files beyond `fileNames` limits are not added.
  */
-export function createPrograms(project: LoadedProject, host?: ts.CompilerHost): ConfigProgram[] {
+export function createPrograms(project: LoadedProject, host?: HostSource): ConfigProgram[] {
   const allowed = new Set(project.fileNames);
   return project.configs
     .map((config) => ({ config, rootNames: config.fileNames.filter((f) => allowed.has(f)) }))
@@ -152,7 +155,7 @@ export function createPrograms(project: LoadedProject, host?: ts.CompilerHost): 
       program: ts.createProgram({
         rootNames,
         options: { ...config.options, noEmit: true },
-        ...(host ? { host } : {}),
+        ...(host ? { host: typeof host === 'function' ? host({ ...config.options, noEmit: true }) : host } : {}),
       }),
     }));
 }

@@ -35,8 +35,8 @@ Rules for v1:
 - [x] Resolve imports, requires, subpaths and method chains back to package symbols; record call sites with argument info
 
 ## Milestone 6: virtual upgrade type-check (2026-12-02)
-- [ ] Overlay `CompilerHost` resolving the package to the cached new version
-- [ ] Old-vs-new diagnostic delta limited to reachable files; map diagnostics to call sites
+- [x] Overlay `CompilerHost` resolving the package to the cached new version
+- [x] Old-vs-new diagnostic delta limited to reachable files; map diagnostics to call sites
 - [ ] Merge structural and semantic findings into one report with per-finding provenance
 
 ## Milestone 7: outputs + Action (2026-12-03)
