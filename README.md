@@ -35,9 +35,10 @@ blast-radius <old> <new> [options]
 | Option | Meaning |
 | --- | --- |
 | `--project dir` | Scan this project for call sites of changed symbols |
-| `--format md\|json` | Markdown (default) or JSON report |
+| `--format text\|md\|json` | Terminal report with code frames (default), Markdown or JSON |
 | `--out file` | Write the report to a file instead of stdout |
-| `--fail-on-breaking` | Exit with status 1 when breaking changes are found |
+| `--fail-on breaking\|deprecated\|none` | Exit with status 1 at this severity (`--fail-on-breaking` is an alias for `breaking`) |
+| `--color`, `--no-color` | Force or disable ANSI colour (default: on for terminals; honours `NO_COLOR`) |
 | `--offline` | Resolve specs from the local cache only |
 | `--no-types-fallback` | Do not look for `@types/<name>` when a package ships no types |
 | `--max-files n` | Scan at most `n` project files |

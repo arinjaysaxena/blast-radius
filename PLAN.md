@@ -40,7 +40,7 @@ Rules for v1:
 - [x] Merge structural and semantic findings into one report with per-finding provenance
 
 ## Milestone 7: outputs + Action (2026-12-03)
-- [ ] Terminal renderer with code frames and `--fail-on`
+- [x] Terminal renderer with code frames and `--fail-on`
 - [ ] SARIF 2.1.0 output; JSON schema doc (`docs/json-schema.md`)
 - [ ] Action: lockfile diff (npm, pnpm, yarn) → analysis per bumped package → sticky comment + optional SARIF upload
 

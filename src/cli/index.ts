@@ -1,6 +1,7 @@
 // blast-radius CLI entry logic. `main` takes injectable I/O so tests never touch the network or process state.
 import { writeFileSync } from 'node:fs';
 import { UsageError, USAGE, parseArgs } from './args.js';
+import { exceedsThreshold } from '../report/index.js';
 import { createResolver, run } from './run.js';
 import type { SpecResolver } from './run.js';
 
@@ -16,9 +17,20 @@ export interface MainDeps {
   warn?: (message: string) => void;
   resolver?: SpecResolver;
   cwd?: string;
+  /** Whether stdout is a terminal; decides `--color auto`. */
+  isTTY?: boolean;
+  env?: Readonly<Record<string, string | undefined>>;
 }
 
-/** Run the CLI and return the process exit code: 0 ok, 1 breaking changes with `--fail-on-breaking`, 2 error. */
+/** `--color` wins, then NO_COLOR and FORCE_COLOR, then whether stdout is a terminal. */
+export function useColor(mode: 'auto' | 'always' | 'never', isTTY: boolean, env: Readonly<Record<string, string | undefined>>): boolean {
+  if (mode !== 'auto') return mode === 'always';
+  if (env['NO_COLOR']) return false;
+  if (env['FORCE_COLOR'] && env['FORCE_COLOR'] !== '0') return true;
+  return isTTY && env['TERM'] !== 'dumb';
+}
+
+/** Run the CLI and return the process exit code: 0 ok, 1 when `--fail-on` is crossed, 2 error. */
 export async function main(argv: readonly string[], deps: MainDeps = {}): Promise<number> {
   const log = deps.log ?? ((m: string) => { console.log(m); });
   const warn = deps.warn ?? ((m: string) => { console.error(m); });
@@ -38,10 +50,11 @@ export async function main(argv: readonly string[], deps: MainDeps = {}): Promis
     const resolver =
       deps.resolver ??
       createResolver({ offline: opts.offline, noTypesFallback: opts.noTypesFallback, ...(deps.cwd ? { cwd: deps.cwd } : {}) });
-    const { report, text } = await run(opts, { resolver, warn: (m) => { warn(`warning: ${m}`); } });
+    const color = useColor(opts.color, !opts.out && (deps.isTTY ?? process.stdout.isTTY), deps.env ?? process.env);
+    const { report, text } = await run({ ...opts, color }, { resolver, warn: (m) => { warn(`warning: ${m}`); } });
     if (opts.out) writeFileSync(opts.out, text);
     else log(text.replace(/\n$/, ''));
-    return opts.failOnBreaking && (report.summary.breaking > 0 || report.summary.confirmed > 0) ? 1 : 0;
+    return exceedsThreshold(report, opts.failOn) ? 1 : 0;
   } catch (e) {
     warn(`error: ${e instanceof Error ? e.message : String(e)}`);
     return 2;

@@ -1,6 +1,8 @@
 // Command-line argument parsing for the blast-radius CLI.
 
-export type OutputFormat = 'md' | 'json';
+export type OutputFormat = 'text' | 'md' | 'json';
+export type FailOn = 'none' | 'deprecated' | 'breaking';
+export type ColorMode = 'auto' | 'always' | 'never';
 
 export interface CliOptions {
   old: string;
@@ -8,7 +10,9 @@ export interface CliOptions {
   project: string | null;
   format: OutputFormat;
   out: string | null;
-  failOnBreaking: boolean;
+  /** Severity that makes the process exit with status 1. */
+  failOn: FailOn;
+  color: ColorMode;
   /** Resolve registry specs from the local cache only. */
   offline: boolean;
   /** Do not merge `@types/<name>` into packages that ship no declarations. */
@@ -29,9 +33,11 @@ export const USAGE = [
   '',
   'options:',
   '  --project <dir>       scan this project for call sites of changed symbols',
-  '  --format md|json      report format (default md)',
+  '  --format text|md|json report format (default text)',
   '  --out <file>          write the report to a file instead of stdout',
-  '  --fail-on-breaking    exit with status 1 when breaking changes are found',
+  '  --fail-on <level>     exit with status 1 on breaking or deprecated findings: breaking, deprecated or none',
+  '  --fail-on-breaking    same as --fail-on breaking',
+  '  --color | --no-color  force or disable ANSI colour (default: auto)',
   '  --offline             only use package versions that are already cached',
   '  --no-types-fallback   do not look for @types/<name> when a package ships no types',
   '  --max-files <n>       scan at most n project files',
@@ -41,8 +47,8 @@ export const USAGE = [
 /** Parse `argv` (without the node and script entries). */
 export function parseArgs(argv: readonly string[]): CliOptions {
   const o: CliOptions = {
-    old: '', new: '', project: null, format: 'md', out: null,
-    failOnBreaking: false, offline: false, noTypesFallback: false, maxFiles: null, help: false,
+    old: '', new: '', project: null, format: 'text', out: null,
+    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, help: false,
   };
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -62,12 +68,20 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       case '--project': o.project = value(); break;
       case '--format': {
         const f = value();
-        if (f !== 'md' && f !== 'json') throw new UsageError('--format must be md or json');
+        if (f !== 'text' && f !== 'md' && f !== 'json') throw new UsageError('--format must be text, md or json');
         o.format = f;
         break;
       }
       case '--out': o.out = value(); break;
-      case '--fail-on-breaking': o.failOnBreaking = true; break;
+      case '--fail-on': {
+        const level = value();
+        if (level !== 'none' && level !== 'deprecated' && level !== 'breaking') throw new UsageError('--fail-on must be breaking, deprecated or none');
+        o.failOn = level;
+        break;
+      }
+      case '--fail-on-breaking': o.failOn = 'breaking'; break;
+      case '--color': o.color = 'always'; break;
+      case '--no-color': o.color = 'never'; break;
       case '--offline': o.offline = true; break;
       case '--no-types-fallback': o.noTypesFallback = true; break;
       case '--max-files': {

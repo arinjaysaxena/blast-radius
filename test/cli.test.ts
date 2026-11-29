@@ -16,7 +16,7 @@ describe('parseArgs', () => {
   it('reads flags in both --flag value and --flag=value forms', () => {
     const o = parseArgs(['a', 'b', '--project', 'p', '--format=json', '--fail-on-breaking', '--offline', '--max-files', '5', '--out=r.json']);
     expect([o.old, o.new, o.project, o.format, o.out]).toEqual(['a', 'b', 'p', 'json', 'r.json']);
-    expect([o.failOnBreaking, o.offline, o.maxFiles, o.noTypesFallback]).toEqual([true, true, 5, false]);
+    expect([o.failOn, o.offline, o.maxFiles, o.noTypesFallback]).toEqual(["breaking", true, 5, false]);
   });
 
   it('accepts flags before positionals and returns early for --help', () => {
@@ -27,7 +27,7 @@ describe('parseArgs', () => {
   it.each([
     [['a'], /exactly two arguments/],
     [['a', 'b', 'c'], /exactly two arguments/],
-    [['a', 'b', '--format', 'xml'], /md or json/],
+    [['a', 'b', '--format', 'xml'], /text, md or json/],
     [['a', 'b', '--zzz'], /unknown option --zzz/],
     [['a', 'b', '--out'], /--out needs a value/],
     [['a', 'b', '--max-files', '0'], /positive integer/],
@@ -88,7 +88,7 @@ describe('main', () => {
   it('writes to --out instead of stdout', async () => {
     const c = capture();
     const out = join(tmpDir('br-out-'), 'report.md');
-    expect(await main(['old', 'new', '--out', out], { ...c, resolver: resolver() })).toBe(0);
+    expect(await main(['old', 'new', '--format', 'md', '--out', out], { ...c, resolver: resolver() })).toBe(0);
     expect(c.out).toEqual([]);
     expect(readFileSync(out, 'utf8')).toContain('Blast radius');
   });

@@ -4,12 +4,14 @@ import { extractPackage } from '../extract/index.js';
 import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
-import { buildReport, renderJson, renderMarkdown } from '../report/index.js';
+import { buildReport, renderJson, renderMarkdown, renderText } from '../report/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
 import type { UpgradeResult } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
 import type { LoadedProject } from '../usage/index.js';
 import type { CallSite } from '../model/types.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { OutputFormat } from './args.js';
 
 export interface SpecResolver {
@@ -22,6 +24,8 @@ export interface RunOptions {
   project: string | null;
   format: OutputFormat;
   maxFiles?: number | null;
+  /** ANSI colour for the `text` format. */
+  color?: boolean;
 }
 
 export interface RunDeps {
@@ -119,5 +123,21 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined }
     scanned: Boolean(opts.project),
     upgrade,
   });
-  return { report, text: opts.format === 'json' ? renderJson(report) : renderMarkdown(report) };
+  return { report, text: render(report, opts) };
+}
+
+function render(report: Report, opts: RunOptions): string {
+  if (opts.format === 'json') return renderJson(report);
+  if (opts.format === 'md') return renderMarkdown(report);
+  const root = opts.project;
+  const source = root
+    ? (file: string): string | undefined => {
+        try {
+          return readFileSync(join(root, file), 'utf8');
+        } catch {
+          return undefined;
+        }
+      }
+    : undefined;
+  return renderText(report, { color: opts.color ?? false, ...(source ? { source } : {}) });
 }
