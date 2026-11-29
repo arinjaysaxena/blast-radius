@@ -306,9 +306,10 @@ export function resolveUsages(loaded: LoadedProject, pkg: string, options: Resol
   const sites: CallSite[] = [];
   const done = new Set<string>();
   for (const { program } of createPrograms(project, options.host)) {
-    const roots = new Set(project.fileNames);
+    // The compiler reports forward-slash names on every OS, while project files are native paths.
+    const roots = new Set(project.fileNames.map(posix));
     for (const sf of program.getSourceFiles()) {
-      if (!roots.has(sf.fileName) && !roots.has(posix(sf.fileName))) continue;
+      if (!roots.has(posix(sf.fileName))) continue;
       if (DECLARATION_FILE.test(sf.fileName) || done.has(sf.fileName)) continue;
       if (!sf.text.includes(pkg)) continue; // cheap prefilter before touching the checker
       done.add(sf.fileName);
