@@ -1,6 +1,6 @@
 // Command-line argument parsing for the blast-radius CLI.
 
-export type OutputFormat = 'text' | 'md' | 'json';
+export type OutputFormat = 'text' | 'md' | 'json' | 'sarif';
 export type FailOn = 'none' | 'deprecated' | 'breaking';
 export type ColorMode = 'auto' | 'always' | 'never';
 
@@ -10,6 +10,8 @@ export interface CliOptions {
   project: string | null;
   format: OutputFormat;
   out: string | null;
+  /** Project directory relative to the repository root, for SARIF artifact paths. */
+  sarifPrefix: string;
   /** Severity that makes the process exit with status 1. */
   failOn: FailOn;
   color: ColorMode;
@@ -33,7 +35,8 @@ export const USAGE = [
   '',
   'options:',
   '  --project <dir>       scan this project for call sites of changed symbols',
-  '  --format text|md|json report format (default text)',
+  '  --format text|md|json|sarif  report format (default text)',
+  '  --sarif-prefix <dir>  directory of --project relative to the repository root, used in SARIF paths',
   '  --out <file>          write the report to a file instead of stdout',
   '  --fail-on <level>     exit with status 1 on breaking or deprecated findings: breaking, deprecated or none',
   '  --fail-on-breaking    same as --fail-on breaking',
@@ -47,7 +50,7 @@ export const USAGE = [
 /** Parse `argv` (without the node and script entries). */
 export function parseArgs(argv: readonly string[]): CliOptions {
   const o: CliOptions = {
-    old: '', new: '', project: null, format: 'text', out: null,
+    old: '', new: '', project: null, format: 'text', out: null, sarifPrefix: '',
     failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, help: false,
   };
   const positional: string[] = [];
@@ -68,11 +71,12 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       case '--project': o.project = value(); break;
       case '--format': {
         const f = value();
-        if (f !== 'text' && f !== 'md' && f !== 'json') throw new UsageError('--format must be text, md or json');
+        if (f !== 'text' && f !== 'md' && f !== 'json' && f !== 'sarif') throw new UsageError('--format must be text, md, json or sarif');
         o.format = f;
         break;
       }
       case '--out': o.out = value(); break;
+      case '--sarif-prefix': o.sarifPrefix = value(); break;
       case '--fail-on': {
         const level = value();
         if (level !== 'none' && level !== 'deprecated' && level !== 'breaking') throw new UsageError('--fail-on must be breaking, deprecated or none');

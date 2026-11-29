@@ -41,7 +41,7 @@ Rules for v1:
 
 ## Milestone 7: outputs + Action (2026-12-03)
 - [x] Terminal renderer with code frames and `--fail-on`
-- [ ] SARIF 2.1.0 output; JSON schema doc (`docs/json-schema.md`)
+- [x] SARIF 2.1.0 output; JSON schema doc (`docs/json-schema.md`)
 - [ ] Action: lockfile diff (npm, pnpm, yarn) → analysis per bumped package → sticky comment + optional SARIF upload
 
 ## Milestone 8: v1 release (2026-12-04)
@@ -54,7 +54,7 @@ Rules for v1:
 - [ ] Golden tests cover every rule in the compatibility table
 - [ ] Semantic engine flags a real type error introduced by an upgrade in a fixture project
 - [ ] Works on a pnpm monorepo fixture and a plain JS fixture
-- [ ] SARIF validates against the 2.1.0 schema
+- [x] SARIF validates against the 2.1.0 schema
 - [ ] Action dry-run test produces the expected comment for a Dependabot-style lockfile diff
 - [ ] CI green on Node 20 and 22, Ubuntu and Windows
 

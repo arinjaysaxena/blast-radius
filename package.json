@@ -20,6 +20,8 @@
     "@eslint/js": "^9.0.0",
     "@types/node": "^26.6.11",
     "@types/semver": "^7.5.8",
+    "ajv": "^8.20.0",
+    "ajv-draft-04": "^1.0.0",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
     "tsup": "^9.0.0",

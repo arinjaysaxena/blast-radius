@@ -187,6 +187,8 @@ export interface ReportSummary extends DiffSummary {
 
 /** The complete, serialisable result of one analysis. */
 export interface Report {
+  /** Version of the JSON layout (`docs/json-schema.md`); fields are only added within a version. */
+  schemaVersion: 1;
   package: string | null;
   from: string;
   to: string;

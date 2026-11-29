@@ -4,7 +4,7 @@ import { extractPackage } from '../extract/index.js';
 import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
-import { buildReport, renderJson, renderMarkdown, renderText } from '../report/index.js';
+import { buildReport, renderJson, renderMarkdown, renderSarif, renderText } from '../report/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
 import type { UpgradeResult } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
@@ -26,6 +26,8 @@ export interface RunOptions {
   maxFiles?: number | null;
   /** ANSI colour for the `text` format. */
   color?: boolean;
+  /** Project directory relative to the repository root, used for SARIF paths. */
+  sarifPrefix?: string;
 }
 
 export interface RunDeps {
@@ -129,6 +131,7 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined }
 function render(report: Report, opts: RunOptions): string {
   if (opts.format === 'json') return renderJson(report);
   if (opts.format === 'md') return renderMarkdown(report);
+  if (opts.format === 'sarif') return renderSarif(report, { uriPrefix: opts.sarifPrefix ?? '' });
   const root = opts.project;
   const source = root
     ? (file: string): string | undefined => {

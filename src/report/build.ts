@@ -19,6 +19,7 @@ export function buildReport(entries: ApiChange[], sites: CallSite[], meta: Repor
   const mapped = mapChangesToSites(entries, sites);
   const findings = mergeFindings(entries, sites, meta.upgrade?.findings ?? []);
   return {
+    schemaVersion: 1,
     package: meta.pkg ?? null,
     from: meta.oldLabel ?? 'old',
     to: meta.newLabel ?? 'new',
