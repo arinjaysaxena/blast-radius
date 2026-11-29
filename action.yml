@@ -1,12 +1,24 @@
 name: blast-radius
-description: Diff the public API of two npm package versions and comment which call sites are affected.
+description: Find the direct dependencies a pull request bumps (from the lockfile diff) and comment which of your call sites each upgrade breaks.
 inputs:
   old:
-    description: Old version, as a directory or npm spec such as pkg@1.0.0
-    required: true
+    description: Old version, as a directory or npm spec such as pkg@1.0.0. Leave empty (with new) to diff the lockfile instead.
+    default: ''
   new:
-    description: New version, as a directory or npm spec such as pkg@2.0.0
-    required: true
+    description: New version, as a directory or npm spec such as pkg@2.0.0. Leave empty (with old) to diff the lockfile instead.
+    default: ''
+  lockfile:
+    description: Lockfile to diff, relative to the project (package-lock.json, pnpm-lock.yaml or yarn.lock). Detected when empty.
+    default: ''
+  include-dev:
+    description: Also analyse devDependency bumps in lockfile mode
+    default: 'true'
+  sarif-upload:
+    description: Upload findings to GitHub code scanning (needs security-events write permission)
+    default: 'false'
+  sarif-file:
+    description: Also write the SARIF document to this path
+    default: ''
   project:
     description: Project directory to scan for call sites
     default: '.'
@@ -37,3 +49,7 @@ runs:
         INPUT_TOKEN: ${{ inputs.token }}
         INPUT_FAIL_ON_BREAKING: ${{ inputs.fail-on-breaking }}
         INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        INPUT_LOCKFILE: ${{ inputs.lockfile }}
+        INPUT_INCLUDE_DEV: ${{ inputs.include-dev }}
+        INPUT_SARIF_UPLOAD: ${{ inputs.sarif-upload }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}

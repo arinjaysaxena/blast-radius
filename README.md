@@ -73,26 +73,30 @@ Output:
 
 ## GitHub Action
 
-Comment the report on every pull request that bumps a dependency. The action creates one comment and updates it on later pushes.
+On a pull request the action diffs the lockfile (`package-lock.json`, `pnpm-lock.yaml` or `yarn.lock`) against the base commit, finds every direct dependency whose resolved version changed, analyses each bump and keeps **one sticky comment** up to date: a summary table plus a collapsible section per package. It works on Dependabot and Renovate pull requests with the default `GITHUB_TOKEN`. When nothing changed it stays silent (and refreshes an existing comment).
 
 ```yaml
 on: pull_request
 permissions:
+  contents: read
   pull-requests: write
+  security-events: write   # only for sarif-upload
 jobs:
   blast-radius:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # the base commit must be available
       - uses: arinjaysaxena/blast-radius@main
         with:
-          old: acme-http@1.0.0
-          new: acme-http@2.0.0
-          project: .
+          sarif-upload: 'true'
           fail-on-breaking: 'false'
 ```
 
-Inputs: `old`, `new`, `project` (default `.`), `token` (default `github.token`), `fail-on-breaking`, `dry-run` (print the comment instead of posting it).
+To analyse one specific upgrade instead, pass `old` and `new` (for example `old: acme-http@1.0.0`, `new: acme-http@2.0.0`).
+
+Inputs: `old`, `new`, `project` (default `.`), `lockfile` (detected when empty), `include-dev` (default `true`), `sarif-upload` (upload to code scanning, one category per package), `sarif-file` (also write the SARIF there), `token` (default `github.token`), `fail-on-breaking`, `dry-run` (print the comment instead of posting it).
 
 ## How it works
 

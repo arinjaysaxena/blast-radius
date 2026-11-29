@@ -1,7 +1,11 @@
 // GitHub Action entry: build the report and create or update a single sticky PR comment.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { posix, relative, resolve, sep } from 'node:path';
 import { createResolver, run } from '../cli/run.js';
 import type { SpecResolver } from '../cli/run.js';
+import { analyseBumps, breakingCount, combinedSarif, gitBaseReader, renderBumps } from './bumps.js';
+import type { BaseReader } from './bumps.js';
 
 export const MARKER = '<!-- blast-radius-report -->';
 const MAX_BODY = 60_000;
@@ -21,6 +25,14 @@ export interface ActionInputs {
   token: string;
   failOnBreaking: boolean;
   dryRun: boolean;
+  /** Lockfile to diff, relative to the project; auto-detected when empty. */
+  lockfile: string;
+  /** Include devDependency bumps in lockfile mode. */
+  includeDev: boolean;
+  /** Upload SARIF to code scanning (needs `security-events: write`). */
+  sarifUpload: boolean;
+  /** Also write the SARIF document to this path. */
+  sarifFile: string;
 }
 
 const truthy = (v: string): boolean => /^(1|true|yes)$/i.test(v);
@@ -35,8 +47,12 @@ export function readInputs(env: Env): ActionInputs {
     token: get('token') || env['GITHUB_TOKEN'] || '',
     failOnBreaking: truthy(get('fail-on-breaking')),
     dryRun: truthy(get('dry-run')),
+    lockfile: get('lockfile'),
+    includeDev: !/^(0|false|no)$/i.test(get('include-dev')),
+    sarifUpload: truthy(get('sarif-upload')),
+    sarifFile: get('sarif-file'),
   };
-  if (!inputs.old || !inputs.new) throw new Error('inputs "old" and "new" are required');
+  if (Boolean(inputs.old) !== Boolean(inputs.new)) throw new Error('inputs "old" and "new" must be given together (or both omitted to diff the lockfile)');
   return inputs;
 }
 
@@ -85,10 +101,12 @@ export interface UpsertArgs extends ApiContext {
   repo: string;
   number: number;
   body: string;
+  /** When false, do nothing unless a marked comment already exists. */
+  createIfMissing?: boolean;
 }
 
 /** Create the comment, or update the one carrying our marker. */
-export async function upsertComment(args: UpsertArgs): Promise<'created' | 'updated'> {
+export async function upsertComment(args: UpsertArgs): Promise<'created' | 'updated' | 'skipped'> {
   const base = `/repos/${args.repo}/issues`;
   for (let page = 1; page <= MAX_COMMENT_PAGES; page++) {
     const list = (await api(args, 'GET', `${base}/${args.number}/comments?per_page=100&page=${page}`)) as {
@@ -102,14 +120,52 @@ export async function upsertComment(args: UpsertArgs): Promise<'created' | 'upda
     }
     if (list.length < 100) break;
   }
+  if (args.createIfMissing === false) return 'skipped';
   await api(args, 'POST', `${base}/${args.number}/comments`, { body: args.body });
   return 'created';
+}
+
+export interface UploadArgs extends ApiContext {
+  repo: string;
+  commitSha: string;
+  ref: string;
+  sarif: string;
+}
+
+/** Upload a SARIF document to GitHub code scanning (gzip + base64, as the API requires). */
+export async function uploadSarif(args: UploadArgs): Promise<void> {
+  await api(args, 'POST', `/repos/${args.repo}/code-scanning/sarifs`, {
+    commit_sha: args.commitSha,
+    ref: args.ref,
+    sarif: gzipSync(Buffer.from(args.sarif, 'utf8')).toString('base64'),
+    tool_name: 'blast-radius',
+  });
 }
 
 export interface ActionDeps {
   fetchImpl?: FetchLike;
   resolver?: SpecResolver;
   log?: (message: string) => void;
+  /** Reads a project file as of the pull request's base commit (lockfile mode); defaults to `git show`. */
+  readBase?: BaseReader;
+}
+
+/** Base commit of the pull request from the event payload. */
+export function baseSha(env: Env): string {
+  const path = env['GITHUB_EVENT_PATH'];
+  if (!path) throw new Error('GITHUB_EVENT_PATH is not set; run this action on pull_request events');
+  const event = JSON.parse(readFileSync(path, 'utf8')) as { pull_request?: { base?: { sha?: string } } };
+  const sha = event.pull_request?.base?.sha;
+  if (!sha) throw new Error('the event payload has no pull_request.base.sha; lockfile mode needs a pull_request event');
+  return sha;
+}
+
+/** Project directory relative to the workspace root with forward slashes, for SARIF locations. */
+function sarifPrefix(env: Env, project: string): string {
+  const root = env['GITHUB_WORKSPACE'] || process.cwd();
+  const rel = relative(resolve(root), resolve(project));
+  if (rel.startsWith('..')) return '';
+  return rel.split(sep).join(posix.sep);
 }
 
 /** Run the action and return an exit code: 0 ok, 1 breaking changes with `fail-on-breaking`, 2 error. */
@@ -118,11 +174,24 @@ export async function main(env: Env = process.env, deps: ActionDeps = {}): Promi
   try {
     const inputs = readInputs(env);
     const resolver = deps.resolver ?? createResolver({ env });
-    const { report, text } = await run(
-      { old: inputs.old, new: inputs.new, project: inputs.project, format: 'md' },
-      { resolver, warn: (m) => { log(`warning: ${m}`); } },
-    );
-    const body = commentBody(text);
+    const warn = (m: string): void => { log(`warning: ${m}`); };
+    let body: string;
+    let breaking: number;
+    let sarif: object | null = null;
+    let quiet = false;
+    if (inputs.old) {
+      const { report, text } = await run({ old: inputs.old, new: inputs.new, project: inputs.project, format: 'md' }, { resolver, warn });
+      body = commentBody(text);
+      breaking = report.summary.breaking;
+    } else {
+      const readBase = deps.readBase ?? gitBaseReader(inputs.project, baseSha(env));
+      const analysis = await analyseBumps({ project: inputs.project, lockfile: inputs.lockfile, readBase, resolver, includeDev: inputs.includeDev, warn });
+      body = commentBody(renderBumps(analysis));
+      breaking = breakingCount(analysis);
+      sarif = combinedSarif(analysis, sarifPrefix(env, inputs.project));
+      quiet = analysis.results.length === 0;
+    }
+    if (sarif && inputs.sarifFile) writeFileSync(inputs.sarifFile, `${JSON.stringify(sarif, null, 2)}\n`);
     if (inputs.dryRun) {
       log(body);
     } else {
@@ -130,10 +199,18 @@ export async function main(env: Env = process.env, deps: ActionDeps = {}): Promi
       const repo = env['GITHUB_REPOSITORY'];
       if (!repo) throw new Error('GITHUB_REPOSITORY is not set');
       const fetchImpl = deps.fetchImpl ?? ((url, init) => fetch(url, init));
-      const result = await upsertComment({ fetchImpl, env, token: inputs.token, repo, number: pullNumber(env), body });
+      const ctx = { fetchImpl, env, token: inputs.token };
+      const result = await upsertComment({ ...ctx, repo, number: pullNumber(env), body, createIfMissing: !quiet });
       log(`comment ${result}`);
+      if (sarif && inputs.sarifUpload) {
+        const commitSha = env['GITHUB_SHA'];
+        const ref = env['GITHUB_REF'];
+        if (!commitSha || !ref) throw new Error('GITHUB_SHA and GITHUB_REF are required to upload SARIF');
+        await uploadSarif({ ...ctx, repo, commitSha, ref, sarif: JSON.stringify(sarif) });
+        log('sarif uploaded');
+      }
     }
-    return inputs.failOnBreaking && report.summary.breaking > 0 ? 1 : 0;
+    return inputs.failOnBreaking && breaking > 0 ? 1 : 0;
   } catch (e) {
     log(`error: ${e instanceof Error ? e.message : String(e)}`);
     return 2;

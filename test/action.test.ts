@@ -36,8 +36,10 @@ describe('readInputs', () => {
     expect([i.project, i.failOnBreaking, i.dryRun, i.token]).toEqual(['.', true, false, 'gt']);
   });
 
-  it('requires old and new', () => {
-    expect(() => readInputs({ INPUT_OLD: 'a' })).toThrow(/required/);
+  it('requires old and new together, and allows neither for lockfile mode', () => {
+    expect(() => readInputs({ INPUT_OLD: 'a' })).toThrow(/together/);
+    const i = readInputs({ INPUT_SARIF_UPLOAD: 'true', INPUT_INCLUDE_DEV: 'false', INPUT_LOCKFILE: 'pnpm-lock.yaml' });
+    expect([i.old, i.sarifUpload, i.includeDev, i.lockfile]).toEqual(['', true, false, 'pnpm-lock.yaml']);
   });
 });
 
@@ -128,7 +130,7 @@ describe('action main', () => {
 
   it('action.yml declares every input the code reads and runs the built entry', () => {
     const yml = readFileSync(new URL('../action.yml', import.meta.url), 'utf8');
-    for (const k of ['old:', 'new:', 'project:', 'token:', 'fail-on-breaking:', 'dry-run:', 'INPUT_FAIL_ON_BREAKING', 'INPUT_DRY_RUN', 'using: composite', 'dist/action.js']) {
+    for (const k of ['old:', 'new:', 'project:', 'token:', 'fail-on-breaking:', 'dry-run:', 'lockfile:', 'include-dev:', 'sarif-upload:', 'sarif-file:', 'INPUT_FAIL_ON_BREAKING', 'INPUT_DRY_RUN', 'INPUT_LOCKFILE', 'INPUT_INCLUDE_DEV', 'INPUT_SARIF_UPLOAD', 'INPUT_SARIF_FILE', 'using: composite', 'dist/action.js']) {
       expect(yml).toContain(k);
     }
   });
