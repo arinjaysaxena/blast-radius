@@ -73,6 +73,16 @@ export type ApiMap = Record<string, ApiSymbol>;
 export type ChangeKind = 'added' | 'removed' | 'renamed' | 'changed';
 
 /** One difference between two versions of the public API. */
+/** A paragraph of the package's own release notes that mentions a changed symbol. */
+export interface ChangelogNote {
+  /** Release the note appears under, e.g. `2.0.0`. */
+  version: string;
+  /** Whitespace-collapsed note text without the list bullet, truncated. */
+  text: string;
+  /** Sub-heading the note sits under in that release, e.g. `Breaking changes`. */
+  heading?: string;
+}
+
 export interface ApiChange {
   name: string;
   change: ChangeKind;
@@ -88,6 +98,8 @@ export interface ApiChange {
   confidence?: number;
   /** Deprecation message when the change is, or comes with, a new `@deprecated` tag. */
   deprecated?: string;
+  /** Release-note paragraphs that mention this symbol (absent when the package has no changelog or none mention it). */
+  notes?: ChangelogNote[];
 }
 
 export interface DiffSummary {

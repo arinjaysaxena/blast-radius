@@ -34,6 +34,7 @@
 | `rules` | Ids of the compatibility rules that fired |
 | `reasons` | Human-readable explanations |
 | `deprecated` | Deprecation message, when the change is or comes with a `@deprecated` tag |
+| `notes` | Optional. Up to three release-note paragraphs from the package's own changelog (`CHANGELOG.md`, `CHANGES.md`, `HISTORY.md`, …) that mention the symbol, for the releases above `from` and up to `to`: `{ version, text, heading? }`. Absent when there is no changelog or nothing mentions the symbol; `--no-changelog` disables the lookup |
 
 ### `findings[]`
 

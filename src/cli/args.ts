@@ -21,6 +21,8 @@ export interface CliOptions {
   noTypesFallback: boolean;
   /** Maximum number of project files to scan. */
   maxFiles: number | null;
+  /** Attach release-note paragraphs from the package changelog to each change. */
+  changelog: boolean;
   help: boolean;
 }
 
@@ -43,6 +45,7 @@ export const USAGE = [
   '  --color | --no-color  force or disable ANSI colour (default: auto)',
   '  --offline             only use package versions that are already cached',
   '  --no-types-fallback   do not look for @types/<name> when a package ships no types',
+  '  --no-changelog        do not look up release notes that mention changed symbols',
   '  --max-files <n>       scan at most n project files',
   '  -h, --help            show this help',
 ].join('\n');
@@ -51,7 +54,7 @@ export const USAGE = [
 export function parseArgs(argv: readonly string[]): CliOptions {
   const o: CliOptions = {
     old: '', new: '', project: null, format: 'text', out: null, sarifPrefix: '',
-    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, help: false,
+    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, changelog: true, help: false,
   };
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -88,6 +91,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       case '--no-color': o.color = 'never'; break;
       case '--offline': o.offline = true; break;
       case '--no-types-fallback': o.noTypesFallback = true; break;
+      case '--no-changelog': o.changelog = false; break;
       case '--max-files': {
         const raw = value();
         const n = Number(raw);

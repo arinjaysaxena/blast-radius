@@ -1,4 +1,5 @@
 // The analysis pipeline shared by the CLI and the GitHub Action.
+import { annotateChanges, readChangelog } from '../changelog/index.js';
 import { diffPackages } from '../diff/index.js';
 import { loadPackage } from '../extract/index.js';
 import type { Report } from '../model/types.js';
@@ -24,6 +25,8 @@ export interface RunOptions {
   project: string | null;
   format: OutputFormat;
   maxFiles?: number | null;
+  /** Attach matching release-note paragraphs from the package changelog (default true). */
+  changelog?: boolean;
   /** ANSI colour for the `text` format. */
   color?: boolean;
   /** Project directory relative to the repository root, used for SARIF paths. */
@@ -115,7 +118,10 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined }
   }
   const oldPkg = loadPackage(a.dir);
   const newPkg = loadPackage(b.dir);
-  const entries = diffPackages(oldPkg, newPkg);
+  const diffed = diffPackages(oldPkg, newPkg);
+  const entries = opts.changelog === false || !oldPkg.version || !newPkg.version
+    ? diffed
+    : annotateChanges(diffed, readChangelog(b.dir) ?? readChangelog(a.dir), oldPkg.version, newPkg.version).changes;
   const name = newPkg.name ?? oldPkg.name;
   const { sites, upgrade } = opts.project && name ? analyseProject(opts, name, { oldDir: a.dir, newDir: b.dir }, warn) : { sites: [], upgrade: null };
   const report = buildReport(entries, sites, {
