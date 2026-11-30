@@ -1,0 +1,602 @@
+{
+  "schemaVersion": 1,
+  "package": "kit",
+  "from": "1.0.0",
+  "to": "2.0.0",
+  "scanned": true,
+  "summary": {
+    "total": 21,
+    "breaking": 19,
+    "added": 1,
+    "removed": 2,
+    "renamed": 1,
+    "changed": 17,
+    "impactedSymbols": 4,
+    "callSites": 8,
+    "findings": 8,
+    "confirmed": 0
+  },
+  "changes": [
+    {
+      "name": "addsRequired",
+      "change": "changed",
+      "breaking": true,
+      "kind": "function",
+      "reasons": [
+        "required parameter \"b\" added"
+      ],
+      "rules": [
+        "parameter-added-required"
+      ],
+      "old": "(a: string): void",
+      "new": "(a: string, b: number): void"
+    },
+    {
+      "name": "becomesConst",
+      "change": "changed",
+      "breaking": true,
+      "kind": "variable",
+      "reasons": [
+        "kind changed: function -> variable"
+      ],
+      "rules": [
+        "kind-changed"
+      ],
+      "old": "(): void",
+      "new": "number"
+    },
+    {
+      "name": "brandNew",
+      "change": "added",
+      "breaking": false,
+      "kind": "function",
+      "reasons": [],
+      "new": "(): void"
+    },
+    {
+      "name": "constrained",
+      "change": "changed",
+      "breaking": true,
+      "kind": "function",
+      "reasons": [
+        "type parameter \"T\" now requires object"
+      ],
+      "rules": [
+        "constraint-tightened"
+      ],
+      "old": "<T>(a: T): T",
+      "new": "<T extends object>(a: T): T"
+    },
+    {
+      "name": "dropsParam",
+      "change": "changed",
+      "breaking": true,
+      "kind": "function",
+      "reasons": [
+        "parameter \"b\" removed"
+      ],
+      "rules": [
+        "parameter-removed"
+      ],
+      "old": "(a: string, b: number): void",
+      "new": "(a: string): void"
+    },
+    {
+      "name": "fetchUser",
+      "change": "renamed",
+      "breaking": true,
+      "kind": "function",
+      "old": "(id: string): string",
+      "new": "(id: string): string",
+      "renamedTo": "fetchUsers",
+      "confidence": 0.72,
+      "reasons": [
+        "renamed to \"fetchUsers\" (confidence 0.72)"
+      ],
+      "rules": [
+        "symbol-renamed"
+      ]
+    },
+    {
+      "name": "Frozen.id",
+      "change": "changed",
+      "breaking": true,
+      "kind": "variable",
+      "reasons": [
+        "member \"id\" is now readonly"
+      ],
+      "rules": [
+        "member-readonly"
+      ],
+      "old": "string",
+      "new": "string"
+    },
+    {
+      "name": "gone",
+      "change": "removed",
+      "breaking": true,
+      "kind": "function",
+      "reasons": [
+        "removed from the public API"
+      ],
+      "rules": [
+        "symbol-removed"
+      ],
+      "old": "(): void"
+    },
+    {
+      "name": "Id",
+      "change": "changed",
+      "breaking": true,
+      "kind": "type",
+      "reasons": [
+        "type alias changed: Id -> string"
+      ],
+      "rules": [
+        "type-changed"
+      ],
+      "old": "Id",
+      "new": "string"
+    },
+    {
+      "name": "Level",
+      "change": "changed",
+      "breaking": true,
+      "kind": "enum",
+      "reasons": [
+        "enum member \"High\" removed"
+      ],
+      "rules": [
+        "enum-member-removed"
+      ],
+      "old": "enum { Low; High }",
+      "new": "enum { Low }"
+    },
+    {
+      "name": "Mode",
+      "change": "changed",
+      "breaking": true,
+      "kind": "enum",
+      "reasons": [
+        "enum member \"Slow\" value changed: 2 -> 3"
+      ],
+      "rules": [
+        "enum-value-changed"
+      ],
+      "old": "enum { Fast; Slow }",
+      "new": "enum { Fast; Slow }"
+    },
+    {
+      "name": "moreGenerics",
+      "change": "changed",
+      "breaking": true,
+      "kind": "function",
+      "reasons": [
+        "type parameter \"U\" added without a default"
+      ],
+      "rules": [
+        "type-parameter-added"
+      ],
+      "old": "<T>(a: T): T",
+      "new": "<T, U>(a: T): T"
+    },
+    {
+      "name": "narrowed",
+      "change": "changed",
+      "breaking": true,
+      "kind": "function",
+      "reasons": [
+        "parameter \"a\" type changed: string | number -> string"
+      ],
+      "rules": [
+        "parameter-type-narrowed"
+      ],
+      "old": "(a: string | number): void",
+      "new": "(a: string): void"
+    },
+    {
+      "name": "nowRequired",
+      "change": "changed",
+      "breaking": true,
+      "kind": "function",
+      "reasons": [
+        "parameter \"a\" type changed: string | undefined -> string",
+        "parameter \"a\" is now required"
+      ],
+      "rules": [
+        "parameter-type-narrowed",
+        "parameter-now-required"
+      ],
+      "old": "(a?: string | undefined): void",
+      "new": "(a: string): void"
+    },
+    {
+      "name": "Options.size",
+      "change": "changed",
+      "breaking": true,
+      "kind": "variable",
+      "reasons": [
+        "member \"size\" type changed: number | undefined -> number",
+        "member \"size\" is now required"
+      ],
+      "rules": [
+        "member-type-changed",
+        "member-required"
+      ],
+      "old": "number | undefined",
+      "new": "number"
+    },
+    {
+      "name": "overloaded",
+      "change": "changed",
+      "breaking": true,
+      "kind": "function",
+      "reasons": [
+        "no remaining overload accepts (a: number): void"
+      ],
+      "rules": [
+        "overload-removed"
+      ],
+      "old": "(a: string): void | (a: number): void",
+      "new": "(a: string): void"
+    },
+    {
+      "name": "soonDeprecated",
+      "change": "changed",
+      "breaking": false,
+      "kind": "function",
+      "reasons": [
+        "deprecated: use fine"
+      ],
+      "rules": [
+        "deprecated"
+      ],
+      "old": "(): void",
+      "new": "(): void",
+      "deprecated": "use fine"
+    },
+    {
+      "name": "Store.clear",
+      "change": "removed",
+      "breaking": true,
+      "kind": "variable",
+      "reasons": [
+        "member \"clear\" removed"
+      ],
+      "rules": [
+        "member-removed"
+      ],
+      "old": "() => void"
+    },
+    {
+      "name": "Store.label",
+      "change": "changed",
+      "breaking": true,
+      "kind": "variable",
+      "reasons": [
+        "member \"label\" type changed: string -> string | undefined",
+        "member \"label\" is now optional"
+      ],
+      "rules": [
+        "member-type-changed",
+        "member-optional"
+      ],
+      "old": "string",
+      "new": "string | undefined"
+    },
+    {
+      "name": "Store.size",
+      "change": "changed",
+      "breaking": true,
+      "kind": "variable",
+      "reasons": [
+        "member \"size\" type changed: string -> string | number"
+      ],
+      "rules": [
+        "member-type-changed"
+      ],
+      "old": "string",
+      "new": "string | number"
+    },
+    {
+      "name": "widened",
+      "change": "changed",
+      "breaking": true,
+      "kind": "function",
+      "reasons": [
+        "return type changed: string -> string | undefined"
+      ],
+      "rules": [
+        "return-type-widened"
+      ],
+      "old": "(): string",
+      "new": "(): string | undefined"
+    }
+  ],
+  "impacted": [
+    {
+      "name": "addsRequired",
+      "change": "changed",
+      "breaking": true,
+      "renamedTo": null,
+      "reasons": [
+        "required parameter \"b\" added"
+      ],
+      "sites": [
+        {
+          "file": "src/index.js",
+          "line": 1,
+          "column": 9,
+          "kind": "import"
+        },
+        {
+          "file": "src/index.js",
+          "line": 4,
+          "column": 1,
+          "kind": "use"
+        }
+      ]
+    },
+    {
+      "name": "dropsParam",
+      "change": "changed",
+      "breaking": true,
+      "renamedTo": null,
+      "reasons": [
+        "parameter \"b\" removed"
+      ],
+      "sites": [
+        {
+          "file": "src/index.js",
+          "line": 1,
+          "column": 23,
+          "kind": "import"
+        },
+        {
+          "file": "src/index.js",
+          "line": 5,
+          "column": 1,
+          "kind": "use"
+        }
+      ]
+    },
+    {
+      "name": "gone",
+      "change": "removed",
+      "breaking": true,
+      "renamedTo": null,
+      "reasons": [
+        "removed from the public API"
+      ],
+      "sites": [
+        {
+          "file": "src/index.js",
+          "line": 6,
+          "column": 40,
+          "kind": "use"
+        }
+      ]
+    },
+    {
+      "name": "Level",
+      "change": "changed",
+      "breaking": true,
+      "renamedTo": null,
+      "reasons": [
+        "enum member \"High\" removed"
+      ],
+      "sites": [
+        {
+          "file": "src/index.js",
+          "line": 1,
+          "column": 41,
+          "kind": "import"
+        },
+        {
+          "file": "src/index.js",
+          "line": 6,
+          "column": 24,
+          "kind": "use"
+        },
+        {
+          "file": "src/index.js",
+          "line": 6,
+          "column": 30,
+          "kind": "use"
+        }
+      ]
+    }
+  ],
+  "untouched": [
+    "becomesConst",
+    "constrained",
+    "fetchUser",
+    "Frozen.id",
+    "Id",
+    "Mode",
+    "moreGenerics",
+    "narrowed",
+    "nowRequired",
+    "Options.size",
+    "overloaded",
+    "soonDeprecated",
+    "Store.clear",
+    "Store.label",
+    "Store.size",
+    "widened"
+  ],
+  "findings": [
+    {
+      "id": "src/index.js:1:9:addsRequired",
+      "severity": "breaking",
+      "symbol": "addsRequired",
+      "path": "addsRequired",
+      "file": "src/index.js",
+      "line": 1,
+      "column": 9,
+      "engines": [
+        "structural"
+      ],
+      "structural": {
+        "change": "changed",
+        "reasons": [
+          "required parameter \"b\" added"
+        ],
+        "rules": [
+          "parameter-added-required"
+        ]
+      }
+    },
+    {
+      "id": "src/index.js:1:23:dropsParam",
+      "severity": "breaking",
+      "symbol": "dropsParam",
+      "path": "dropsParam",
+      "file": "src/index.js",
+      "line": 1,
+      "column": 23,
+      "engines": [
+        "structural"
+      ],
+      "structural": {
+        "change": "changed",
+        "reasons": [
+          "parameter \"b\" removed"
+        ],
+        "rules": [
+          "parameter-removed"
+        ]
+      }
+    },
+    {
+      "id": "src/index.js:1:41:Level",
+      "severity": "breaking",
+      "symbol": "Level",
+      "path": "Level",
+      "file": "src/index.js",
+      "line": 1,
+      "column": 41,
+      "engines": [
+        "structural"
+      ],
+      "structural": {
+        "change": "changed",
+        "reasons": [
+          "enum member \"High\" removed"
+        ],
+        "rules": [
+          "enum-member-removed"
+        ]
+      }
+    },
+    {
+      "id": "src/index.js:4:1:addsRequired",
+      "severity": "breaking",
+      "symbol": "addsRequired",
+      "path": "addsRequired",
+      "file": "src/index.js",
+      "line": 4,
+      "column": 1,
+      "engines": [
+        "structural"
+      ],
+      "structural": {
+        "change": "changed",
+        "reasons": [
+          "required parameter \"b\" added"
+        ],
+        "rules": [
+          "parameter-added-required"
+        ]
+      }
+    },
+    {
+      "id": "src/index.js:5:1:dropsParam",
+      "severity": "breaking",
+      "symbol": "dropsParam",
+      "path": "dropsParam",
+      "file": "src/index.js",
+      "line": 5,
+      "column": 1,
+      "engines": [
+        "structural"
+      ],
+      "structural": {
+        "change": "changed",
+        "reasons": [
+          "parameter \"b\" removed"
+        ],
+        "rules": [
+          "parameter-removed"
+        ]
+      }
+    },
+    {
+      "id": "src/index.js:6:24:Level",
+      "severity": "breaking",
+      "symbol": "Level",
+      "path": "Level",
+      "file": "src/index.js",
+      "line": 6,
+      "column": 24,
+      "engines": [
+        "structural"
+      ],
+      "structural": {
+        "change": "changed",
+        "reasons": [
+          "enum member \"High\" removed"
+        ],
+        "rules": [
+          "enum-member-removed"
+        ]
+      }
+    },
+    {
+      "id": "src/index.js:6:30:Level.High",
+      "severity": "breaking",
+      "symbol": "Level",
+      "path": "Level.High",
+      "file": "src/index.js",
+      "line": 6,
+      "column": 30,
+      "engines": [
+        "structural"
+      ],
+      "structural": {
+        "change": "changed",
+        "reasons": [
+          "enum member \"High\" removed"
+        ],
+        "rules": [
+          "enum-member-removed"
+        ]
+      }
+    },
+    {
+      "id": "src/index.js:6:40:gone",
+      "severity": "breaking",
+      "symbol": "gone",
+      "path": "gone",
+      "file": "src/index.js",
+      "line": 6,
+      "column": 40,
+      "engines": [
+        "structural"
+      ],
+      "structural": {
+        "change": "removed",
+        "reasons": [
+          "removed from the public API"
+        ],
+        "rules": [
+          "symbol-removed"
+        ]
+      }
+    }
+  ],
+  "semantic": {
+    "filesChecked": 1,
+    "unrelated": 0
+  }
+}

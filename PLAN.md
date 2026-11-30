@@ -50,10 +50,10 @@ Rules for v1:
 - [ ] CHANGELOG, version 1.0.0, release notes
 
 ### v1 acceptance criteria
-- [ ] No `.js` sources left in `src/`; `tsc --noEmit` clean in strict mode
-- [ ] Golden tests cover every rule in the compatibility table
-- [ ] Semantic engine flags a real type error introduced by an upgrade in a fixture project
-- [ ] Works on a pnpm monorepo fixture and a plain JS fixture
+- [x] No `.js` sources left in `src/`; `tsc --noEmit` clean in strict mode
+- [x] Golden tests cover every rule in the compatibility table
+- [x] Semantic engine flags a real type error introduced by an upgrade in a fixture project
+- [x] Works on a pnpm monorepo fixture and a plain JS fixture
 - [x] SARIF validates against the 2.1.0 schema
 - [x] Action dry-run test produces the expected comment for a Dependabot-style lockfile diff
 - [ ] CI green on Node 20 and 22, Ubuntu and Windows

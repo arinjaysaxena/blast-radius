@@ -1,0 +1,1 @@
+{ "name": "ts-app", "private": true, "dependencies": { "kit": "^1.0.0" } }

@@ -16,5 +16,6 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["src", "test", "scripts", "tsup.config.ts", "vitest.config.ts", "vitest.e2e.config.ts"]
+  "include": ["src", "test", "scripts", "tsup.config.ts", "vitest.config.ts", "vitest.e2e.config.ts"],
+  "exclude": ["test/fixtures"]
 }
