@@ -45,7 +45,7 @@ Rules for v1:
 - [x] Action: lockfile diff (npm, pnpm, yarn) → analysis per bumped package → sticky comment + optional SARIF upload
 
 ## Milestone 8: v1 release (2026-12-04)
-- [ ] Opt-in real-world e2e suite (zod, commander, uuid, date-fns, @types/node, chalk) and `npm run bench`
+- [x] Opt-in real-world e2e suite (zod, commander, uuid, date-fns, @types/node, chalk) and `npm run bench`
 - [ ] README rewrite: pitch, real example output, install, CLI reference, Action usage, how it works, benchmarks
 - [ ] CHANGELOG, version 1.0.0, release notes
 

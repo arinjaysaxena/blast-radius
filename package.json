@@ -13,7 +13,9 @@
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "build": "tsup"
+    "build": "tsup",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "bench": "esbuild scripts/bench.ts --bundle --platform=node --format=esm --packages=external --outfile=.bench/bench.mjs --log-level=warning && node .bench/bench.mjs"
   },
   "license": "MIT",
   "devDependencies": {

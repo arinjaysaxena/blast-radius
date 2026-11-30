@@ -106,3 +106,48 @@ describe('changeAffectsSite', () => {
     expect(changeAffectsSite(name, site)).toBe(expected);
   });
 });
+
+describe('ambient-only packages (@types/node style)', () => {
+  const pkg = (version: string, files: Record<string, string>): string => {
+    const d = tmpDir('br-ambient-many-');
+    writeTree(d, { 'package.json': JSON.stringify({ name: '@types/rt', version, types: 'index.d.ts' }), ...files });
+    return d;
+  };
+  const OLD = {
+    'index.d.ts': '/// <reference path="fs.d.ts" />\n/// <reference path="path.d.ts" />\n',
+    'fs.d.ts': `declare module 'fs' {
+  import { Sep } from 'path';
+  export function read(p: string, enc?: string): string;
+  export function sync(): void;
+  export const sep: Sep;
+}
+declare module 'node:fs' { export * from 'fs'; }`,
+    'path.d.ts': "declare module 'path' { export type Sep = '/' | '\\\\'; export function join(...p: string[]): string; }",
+  };
+  const NEW = {
+    'index.d.ts': OLD['index.d.ts'],
+    'fs.d.ts': `declare module 'fs' {
+  import { Sep } from 'path';
+  export function read(p: string, enc: string): string;
+  export const sep: Sep;
+  export function fresh(): void;
+}
+declare module 'node:fs' { export * from 'fs'; }`,
+    'path.d.ts': OLD['path.d.ts'],
+  };
+
+  test('each declared module is diffed under its own name, once', () => {
+    const changes = diffPackages(loadPackage(pkg('1.0.0', OLD)), loadPackage(pkg('2.0.0', NEW)));
+    expect(mustEntry(changes, 'fs#sync')).toMatchObject({ change: 'removed', breaking: true });
+    expect(mustEntry(changes, 'fs#read').rules).toContain('parameter-now-required');
+    expect(mustEntry(changes, 'fs#fresh')).toMatchObject({ change: 'added', breaking: false });
+    expect(changes.some((c) => c.name.startsWith('node:fs#'))).toBe(false);
+  });
+
+  test('imports between ambient modules still resolve inside one version', () => {
+    // `sep: Sep` is unchanged and `Sep` lives in another ambient module, so no change may be reported for it.
+    const changes = diffPackages(loadPackage(pkg('1.0.0', OLD)), loadPackage(pkg('2.0.0', NEW)));
+    expect(entryFor(changes, 'fs#sep')).toBeUndefined();
+    expect(changes.some((c) => c.name.startsWith('path#'))).toBe(false);
+  });
+});

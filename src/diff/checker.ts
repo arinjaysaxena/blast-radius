@@ -263,21 +263,45 @@ function applyRenames(ctx: Ctx, changes: ApiChange[]): ApiChange[] {
   return [...changes.filter((c) => !dropped.has(c)), ...renamed];
 }
 
+function diffExports(pair: VersionPair, prefix: string, oldExports: Map<string, ts.Symbol>, newExports: Map<string, ts.Symbol>): ApiChange[] {
+  const positions = collectPositions(pair.checker, [...oldExports.values(), ...newExports.values()]);
+  const ctx: Ctx = { pair, positions, prefix, deps: new Map() };
+  return applyRenames(ctx, diffModule(ctx, oldExports, newExports));
+}
+
 /** Diff every module (subpath export) of two package versions with the type checker. Sorted by name. */
 export function diffPackages(oldPkg: LoadedPackage, newPkg: LoadedPackage): ApiChange[] {
   const pair = new VersionPair(oldPkg, newPkg);
   const newByPath = new Map(newPkg.entries.map((e) => [e.subpath, e.file]));
   const oldByPath = new Map(oldPkg.entries.map((e) => [e.subpath, e.file]));
   const out: ApiChange[] = [];
+  // Script-style typings (`declare module 'fs'`) have no entry file per module: each ambient module is one module.
+  const ambient: Record<'old' | 'new', Map<string, Map<string, ts.Symbol>>> = { old: pair.ambientModules('old'), new: pair.ambientModules('new') };
+  const pkgName = oldPkg.name ?? newPkg.name;
+  const used = new Set<string>();
+  const none = new Map<string, ts.Symbol>();
+  /** Exports of subpath `sub` on one side: its entry file, or else the ambient module `pkg/sub` of script-style typings. */
+  const side = (which: 'old' | 'new', sub: string, file: string | undefined): Map<string, ts.Symbol> => {
+    if (file) return pair.exportsOf(which, file);
+    const ambientKey = pkgName && sub !== '.' ? `${pkgName}${sub.slice(1)}` : undefined;
+    const hit = ambientKey ? ambient[which].get(ambientKey) : undefined;
+    if (ambientKey && hit) used.add(ambientKey);
+    return hit ?? none;
+  };
   for (const sub of new Set([...oldByPath.keys(), ...newByPath.keys()])) {
-    const of = oldByPath.get(sub);
-    const nf = newByPath.get(sub);
-    const prefix = sub === '.' ? '' : `${sub}#`;
-    const oldExports = of ? pair.exportsOf('old', of) : new Map<string, ts.Symbol>();
-    const newExports = nf ? pair.exportsOf('new', nf) : new Map<string, ts.Symbol>();
-    const positions = collectPositions(pair.checker, [...oldExports.values(), ...newExports.values()]);
-    const ctx: Ctx = { pair, positions, prefix, deps: new Map() };
-    out.push(...applyRenames(ctx, diffModule(ctx, oldExports, newExports)));
+    out.push(...diffExports(pair, sub === '.' ? '' : `${sub}#`, side('old', sub, oldByPath.get(sub)), side('new', sub, newByPath.get(sub))));
+  }
+  const has = (n: string): boolean => ambient.old.has(n) || ambient.new.has(n);
+  for (const name of new Set([...ambient.old.keys(), ...ambient.new.keys()])) {
+    if (used.has(name)) continue;
+    // `node:fs` mirrors `fs`; reporting both would double every finding.
+    if (name.startsWith('node:') && has(name.slice('node:'.length))) continue;
+    // `pkg/sub/index` and `pkg/sub/index.js` are spellings of `pkg/sub`.
+    const dir = name.replace(/\/index(?:\.js)?$/, '');
+    if (dir !== name && has(dir)) continue;
+    // Ambient `pkg/sub` modules that match no subpath export are filed under the same `./sub` prefix real subpaths use.
+    const label = pkgName && name.startsWith(`${pkgName}/`) ? `.${name.slice(pkgName.length)}` : name;
+    out.push(...diffExports(pair, `${label}#`, ambient.old.get(name) ?? none, ambient.new.get(name) ?? none));
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
