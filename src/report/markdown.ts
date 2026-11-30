@@ -1,5 +1,6 @@
 // Markdown renderer, suitable for a PR comment.
 import type { ApiChange, Finding, ImpactedSymbol, Report } from '../model/types.js';
+import { noteSource, notedChanges } from './notes.js';
 
 const MAX_SITES = 10;
 const MAX_FINDINGS = 25;
@@ -51,6 +52,15 @@ export function renderMarkdown(report: Report): string {
       for (const site of i.sites.slice(0, MAX_SITES)) out.push(`- ${code(`${site.file}:${site.line}`)}`);
       if (i.sites.length > MAX_SITES) out.push(`- … and ${i.sites.length - MAX_SITES} more`);
     }
+  }
+  const { shown: noted, hidden } = notedChanges(report);
+  if (noted.length) {
+    out.push('', '### Release notes', '');
+    for (const { change, notes } of noted) {
+      out.push(`- ${code(change.name)}`);
+      for (const n of notes) out.push(`  - _${noteSource(n)}:_ ${n.text.replace(/\r?\n/g, ' ')}`);
+    }
+    if (hidden) out.push(`- … and ${hidden} more ${plural(hidden, 'change')} with notes`);
   }
   out.push('', '### All API changes', '', '| Symbol | Change | Impact | Detail |', '| --- | --- | --- | --- |');
   for (const c of report.changes) {

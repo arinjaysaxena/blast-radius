@@ -1,5 +1,6 @@
 // Terminal renderer: findings grouped by severity with code frames, optional ANSI colour and a one-line summary.
 import type { Finding, Report } from '../model/types.js';
+import { noteSource, notedChanges } from './notes.js';
 
 export interface TextOptions {
   /** Emit ANSI colour codes. */
@@ -109,6 +110,15 @@ export function renderText(report: Report, opts: TextOptions = {}): string {
     for (const c of breaking.slice(0, max)) out.push(`${paint('red', '✖')} ${c.name}  ${paint('red', 'BREAKING')}  ${c.reasons[0] ?? c.change}`);
     if (breaking.length > max) out.push(`… and ${breaking.length - max} more`);
     out.push('', paint('dim', 'Pass --project <dir> to see which of your call sites are affected.'));
+  }
+  const { shown: noted, hidden } = notedChanges(report);
+  if (noted.length) {
+    out.push('', paint('bold', 'Release notes that mention changed APIs'));
+    for (const { change, notes } of noted) {
+      out.push(`  ${change.name}`);
+      for (const n of notes) out.push(`    ${paint('dim', `[${noteSource(n)}]`)} ${n.text}`);
+    }
+    if (hidden) out.push(`  … and ${hidden} more ${plural(hidden, 'change')} with notes`);
   }
   return `${out.join('\n')}\n`;
 }

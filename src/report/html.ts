@@ -1,5 +1,6 @@
 // Self-contained HTML report: one file, no network, sortable change table and inline code frames for findings.
 import type { Finding, Report } from '../model/types.js';
+import { noteSource, notedChanges } from './notes.js';
 
 export interface HtmlOptions {
   /** Source text of a project file (path as in the report); enables inline code frames. */
@@ -30,7 +31,8 @@ table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--li
 th[data-sort]{cursor:pointer;user-select:none}th[data-sort]:hover{text-decoration:underline}
 pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.5rem .75rem;overflow-x:auto;margin:.4rem 0}
 pre .hit{background:rgba(207,34,46,.15);display:block}
-.finding{margin:1rem 0}`;
+.finding{margin:1rem 0}
+blockquote{margin:.25rem 0 .25rem 1rem;padding-left:.75rem;border-left:3px solid #8884}`;
 
 const SCRIPT = `
 for(const th of document.querySelectorAll('th[data-sort]')){th.addEventListener('click',()=>{
@@ -88,6 +90,16 @@ export function renderHtml(report: Report, opts: HtmlOptions = {}): string {
     body.push('<h2>Findings in your code</h2>', ...report.findings.map((f) => findingHtml(f, opts)));
   } else if (report.scanned) {
     body.push('<h2>Findings in your code</h2>', '<p class="ok">None of your call sites use a changed API.</p>');
+  }
+  const { shown: noted, hidden } = notedChanges(report);
+  if (noted.length) {
+    body.push('<h2>Release notes</h2>');
+    for (const { change, notes } of noted) {
+      body.push(`<div class="finding"><code>${escapeHtml(change.name)}</code>`);
+      for (const n of notes) body.push(`<blockquote><span class="muted">${escapeHtml(noteSource(n))}</span> ${escapeHtml(n.text)}</blockquote>`);
+      body.push('</div>');
+    }
+    if (hidden) body.push(`<p class="muted">… and ${hidden} more ${hidden === 1 ? 'change' : 'changes'} with notes</p>`);
   }
   body.push('<h2>All API changes</h2>');
   if (!report.changes.length) body.push('<p>No public API changes detected.</p>');

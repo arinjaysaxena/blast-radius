@@ -61,7 +61,7 @@ Rules for v1:
 ## Roadmap (after v1, keep working down this list)
 - [ ] `--fix`: codemods for renames and moved APIs (ts-morph based), dry run by default
 - [ ] Transitive impact: flag breaking changes in dependencies of dependencies that leak through public types
-- [ ] Changelog cross-reference: attach the release-notes paragraph that mentions each changed symbol
+- [x] Changelog cross-reference: attach the release-notes paragraph that mentions each changed symbol
 - [ ] Watch mode for local package development (`--watch` against a linked package)
 - [x] HTML report with a sortable table and inline code (`--format html`)
 - [ ] Performance: incremental extraction cache keyed by package integrity; parallel workspaces

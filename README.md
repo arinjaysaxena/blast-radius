@@ -63,6 +63,7 @@ blast-radius <old> <new> [options]
 | `--color`, `--no-color` | Force or disable ANSI colour (default: on for terminals; honours `NO_COLOR`) |
 | `--offline` | Resolve specs from the local cache only |
 | `--no-types-fallback` | Do not look for `@types/<name>` when a package ships no types |
+| `--no-changelog` | Skip the lookup of release notes (`CHANGELOG.md`, `CHANGES.md`, `HISTORY.md`, …) that mention changed symbols |
 | `--max-files n` | Scan at most `n` project files |
 | `-h, --help` | Print usage |
 
@@ -176,7 +177,7 @@ date-fns 3 dropped default exports and the `esm/` deep paths, which is why that 
 
 ## Roadmap
 
-See [PLAN.md](PLAN.md): codemods (`--fix`), transitive impact through leaked types, changelog cross-references, watch mode and a docs site.
+See [PLAN.md](PLAN.md): codemods (`--fix`), transitive impact through leaked types, watch mode and a docs site.
 
 ## Development
 
