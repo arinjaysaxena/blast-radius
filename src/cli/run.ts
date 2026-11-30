@@ -1,6 +1,6 @@
 // The analysis pipeline shared by the CLI and the GitHub Action.
-import { diffApi } from '../diff/index.js';
-import { extractPackage } from '../extract/index.js';
+import { diffPackages } from '../diff/index.js';
+import { loadPackage } from '../extract/index.js';
 import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
@@ -113,9 +113,9 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined }
     const notice = noticeFor(p);
     if (notice) warn(notice);
   }
-  const oldPkg = extractPackage(a.dir);
-  const newPkg = extractPackage(b.dir);
-  const entries = diffApi(oldPkg.api, newPkg.api);
+  const oldPkg = loadPackage(a.dir);
+  const newPkg = loadPackage(b.dir);
+  const entries = diffPackages(oldPkg, newPkg);
   const name = newPkg.name ?? oldPkg.name;
   const { sites, upgrade } = opts.project && name ? analyseProject(opts, name, { oldDir: a.dir, newDir: b.dir }, warn) : { sites: [], upgrade: null };
   const report = buildReport(entries, sites, {

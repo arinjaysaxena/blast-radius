@@ -66,6 +66,32 @@ function generic(text: string, names: string[]): boolean {
   return names.some((n) => new RegExp(`(^|[^\\w$])${n.replace(/\$/g, '\\$')}($|[^\\w$])`).test(text));
 }
 
+/**
+ * Compare types that mention a signature's own type parameters. A bare type parameter stands for its constraint
+ * (callers' inference picks something at least that specific), so `<D extends Date>(d: D | number)` accepts what
+ * `(d: Date | number)` accepted. Anything that nests a type parameter deeper (`T[]`, `Promise<T>`) cannot be
+ * judged across versions and is reported as incompatible.
+ */
+function acceptsGeneric(pair: VersionPair, from: ts.Type, to: ts.Type, tps: readonly ts.TypeParameter[], names: string[]): boolean {
+  const flat = (t: ts.Type): ts.Type[] => (t.isUnion() ? t.types.flatMap(flat) : [t]);
+  const isTp = (t: ts.Type): t is ts.TypeParameter => t.isTypeParameter() && tps.some((p) => p === t);
+  const targets = flat(to);
+  // A bare unconstrained type parameter in the target accepts anything.
+  if (targets.some((t) => isTp(t) && !t.getConstraint())) return true;
+  const resolveTo = targets.flatMap((t) => (isTp(t) ? flat(t.getConstraint() as ts.Type) : [t]));
+  if (resolveTo.some((t) => generic(typeText(pair, t), names))) return false;
+  return flat(from).every((f) => {
+    let source = f;
+    if (isTp(f)) {
+      const c = f.getConstraint();
+      if (!c) return false;
+      source = c;
+    }
+    if (flat(source).length > 1 || generic(typeText(pair, source), names)) return false;
+    return resolveTo.some((t) => pair.assignable(source, t));
+  });
+}
+
 /** Differences that make `next` unusable by callers written against `prev`. Empty = compatible. */
 export function compareSignatures(pair: VersionPair, prev: ts.Signature, next: ts.Signature): Finding[] {
   const out: Finding[] = [];
@@ -81,7 +107,7 @@ export function compareSignatures(pair: VersionPair, prev: ts.Signature, next: t
     const a = typeText(pair, from);
     const b = typeText(pair, to);
     if (a === b || canon(a, fromTps) === canon(b, toTps)) return true;
-    if (generic(a, names) || generic(b, names)) return false;
+    if (generic(a, names) || generic(b, names)) return acceptsGeneric(pair, from, to, [...fromTps, ...toTps], names);
     return pair.assignable(from, to);
   };
 
@@ -115,7 +141,8 @@ export function compareSignatures(pair: VersionPair, prev: ts.Signature, next: t
     const n = tpNew[i];
     if (!n) continue;
     if (!o) {
-      if (!n.getDefault()) out.push({ rule: 'type-parameter-added', reason: `type parameter "${n.symbol.name}" added without a default` });
+      // Callers of a signature that had no type parameters never wrote type arguments, so inference keeps them working.
+      if (tpOld.length > 0 && !n.getDefault()) out.push({ rule: 'type-parameter-added', reason: `type parameter "${n.symbol.name}" added without a default` });
       continue;
     }
     const nc = n.getConstraint();

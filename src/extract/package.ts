@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import type { ApiMap } from '../model/types.js';
-import { extractApiFromFiles } from './api.js';
+import { extractApisFromFiles } from './api.js';
 import { resolveEntries, type PackageJson, type ResolvedEntry } from './entries.js';
 
 export { entryCandidates, resolveEntries } from './entries.js';
@@ -74,7 +74,8 @@ export function loadPackage(dir: string): LoadedPackage {
 /** Extract the public API of every module of the package in `dir`. */
 export function extractPackage(dir: string): PackageApi {
   const { name, version, files, entries } = loadPackage(dir);
-  const modules = entries.map((e) => ({ subpath: e.subpath, entry: e.file, api: extractApiFromFiles(files, '/' + e.file, name) }));
+  const apis = extractApisFromFiles(files, entries.map((e) => '/' + e.file), name);
+  const modules = entries.map((e, i) => ({ subpath: e.subpath, entry: e.file, api: apis[i] ?? {} }));
   const rootModule = modules.find((m) => m.subpath === '.') ?? modules[0];
   if (!rootModule) throw new Error('unreachable: entries is non-empty');
   return { name, version, entry: rootModule.entry, api: rootModule.api, modules };

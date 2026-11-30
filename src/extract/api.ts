@@ -77,10 +77,23 @@ function signatureOf(checker: ts.TypeChecker, symbol: ts.Symbol, node: ts.Node):
   return checker.typeToString(type, decl, flags);
 }
 
+/**
+ * Packages such as date-fns 2 describe themselves with a script-style `typings.d.ts` holding
+ * `declare module 'pkg' { ... }` blocks instead of a file that is a module. The checker merges every block of the
+ * same name into one symbol, so any one declaration name leads to the whole module.
+ */
+export function ambientModuleSymbol(checker: ts.TypeChecker, sf: ts.SourceFile, packageName: string | null): ts.Symbol | undefined {
+  if (!packageName) return undefined;
+  for (const stmt of sf.statements) {
+    if (ts.isModuleDeclaration(stmt) && ts.isStringLiteral(stmt.name) && stmt.name.text === packageName) return checker.getSymbolAtLocation(stmt.name);
+  }
+  return undefined;
+}
+
 function apiFromProgram(program: ts.Program, entry: string, packageName: string | null): ApiMap {
   const checker = program.getTypeChecker();
   const sf = program.getSourceFile(entry);
-  const moduleSymbol = sf && checker.getSymbolAtLocation(sf);
+  const moduleSymbol = sf && (checker.getSymbolAtLocation(sf) ?? ambientModuleSymbol(checker, sf, packageName));
   const api: ApiMap = {};
   if (!moduleSymbol) return api;
   for (const sym of checker.getExportsOfModule(moduleSymbol).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -122,7 +135,10 @@ export function memoryProgram(all: Record<string, string>, options: ts.CompilerO
   };
   host.fileExists = (name) => name in all || libFile(name, ts.ScriptTarget.ES2022) !== undefined;
   host.readFile = (name) => all[name];
-  host.directoryExists = (dir) => Object.keys(all).some((f) => f.startsWith(dir.endsWith('/') ? dir : `${dir}/`));
+  // Every ancestor directory of every file, computed once: the resolver asks about directories constantly.
+  const dirs = new Set<string>(['/']);
+  for (const f of Object.keys(all)) for (let d = dirname(f); !dirs.has(d); d = dirname(d)) dirs.add(d);
+  host.directoryExists = (dir) => dirs.has(dir.length > 1 && dir.endsWith('/') ? dir.slice(0, -1) : dir);
   host.getDefaultLibFileName = () => LIB_DEFAULT;
   return host;
 }
@@ -142,4 +158,15 @@ export function extractApiFromFiles(files: Record<string, string>, entry: string
   const options = { ...OPTIONS, noResolve: false };
   const host = memoryProgram(files, options);
   return apiFromProgram(ts.createProgram({ rootNames: [entry], options, host }), entry, packageName);
+}
+
+/**
+ * Extract the API of several entry modules of one package from a single program, so declaration files shared by
+ * the entries (a package with hundreds of subpath exports) are parsed and bound once. Result order follows `entries`.
+ */
+export function extractApisFromFiles(files: Record<string, string>, entries: readonly string[], packageName: string | null = null): ApiMap[] {
+  const options = { ...OPTIONS, noResolve: false };
+  const host = memoryProgram(files, options);
+  const program = ts.createProgram({ rootNames: [...entries], options, host });
+  return entries.map((entry) => apiFromProgram(program, entry, packageName));
 }

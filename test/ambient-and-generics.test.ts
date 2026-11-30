@@ -1,0 +1,108 @@
+import { describe, expect, test } from 'vitest';
+import { diffPackages } from '../src/diff/index.js';
+import { extractApisFromFiles, extractPackage, loadPackage } from '../src/extract/index.js';
+import { changeAffectsSite } from '../src/usage/map.js';
+import { pkgDir } from './cli-fixtures.js';
+import { entryFor, mustEntry, tmpDir, writeTree } from './helpers.js';
+
+const ambientPkg = (version: string, body: string): string => {
+  const d = tmpDir('br-ambient-');
+  writeTree(d, { 'package.json': JSON.stringify({ name: 'dates', version, typings: './typings.d.ts' }), 'typings.d.ts': body });
+  return d;
+};
+
+describe('script-style typings (declare module blocks)', () => {
+  const OLD = `
+interface Locale { code: string }
+declare module 'dates' {
+  function add(date: Date | number, n: number): Date
+  function gone(): void
+  export { add, gone }
+}
+declare module 'dates/add' {
+  import { add } from 'dates'
+  export default add
+}
+`;
+  const NEW = `
+declare module 'dates' {
+  export function add<D extends Date>(date: D | number | string, n: number): D
+  export function extra(): void
+}
+`;
+
+  test('extracts the exports of the ambient module named after the package', () => {
+    const api = extractPackage(ambientPkg('1.0.0', OLD)).api;
+    expect(Object.keys(api).sort()).toEqual(['add', 'gone']);
+    expect(api['add']?.kind).toBe('function');
+  });
+
+  test('the two versions do not merge into one ambient module', () => {
+    const changes = diffPackages(loadPackage(ambientPkg('1.0.0', OLD)), loadPackage(ambientPkg('2.0.0', NEW)));
+    expect(mustEntry(changes, 'gone')).toMatchObject({ change: 'removed', breaking: true });
+    expect(mustEntry(changes, 'extra')).toMatchObject({ change: 'added', breaking: false });
+  });
+
+  test('a generic that widens a parameter and narrows the return is compatible', () => {
+    const changes = diffPackages(loadPackage(ambientPkg('1.0.0', OLD)), loadPackage(ambientPkg('2.0.0', NEW)));
+    expect(entryFor(changes, 'add')?.breaking ?? false).toBe(false);
+  });
+});
+
+describe('generic signatures', () => {
+  const diff = (a: string, b: string, name: string) =>
+    diffPackages(loadPackage(pkgDir('g', '1.0.0', a)), loadPackage(pkgDir('g', '2.0.0', b))).find((c) => c.name === name) ?? { name, breaking: false, rules: [] as string[] };
+
+  test('adding a type parameter to a non-generic function does not break callers', () => {
+    expect(diff('export declare function f(a: Date): Date', 'export declare function f<D extends Date>(a: D): D', 'f').breaking).toBe(false);
+  });
+
+  test('adding a required type parameter to a generic function breaks explicit type arguments', () => {
+    const c = diff('export declare function f<T>(a: T): T', 'export declare function f<T, U>(a: T): T', 'f');
+    expect(c.rules).toContain('type-parameter-added');
+  });
+
+  test('a constraint that no longer covers the old argument type is breaking', () => {
+    const c = diff('export declare function f(a: string): void', 'export declare function f<T extends number>(a: T): void', 'f');
+    expect(c.rules).toContain('parameter-type-narrowed');
+  });
+
+  test('a nested type parameter is judged conservatively', () => {
+    const c = diff('export declare function f(a: Date[]): void', 'export declare function f<D extends Date>(a: D[]): void', 'f');
+    expect(c.breaking).toBe(true);
+  });
+});
+
+describe('one program for many entries', () => {
+  const files = {
+    '/shared.d.ts': 'export interface Opts { a: string }\nexport declare const base: number;',
+    '/one.d.ts': "export { Opts } from './shared';\nexport declare function one(o: import('./shared').Opts): void;",
+    '/two.d.ts': "export * from './shared';\nexport declare const two: string;",
+  };
+
+  test('returns one API per entry, in order, equal to extracting each alone', () => {
+    const [one, two] = extractApisFromFiles(files, ['/one.d.ts', '/two.d.ts'], 'multi');
+    expect(Object.keys(one ?? {}).sort()).toEqual(['Opts', 'one']);
+    expect(Object.keys(two ?? {}).sort()).toEqual(['Opts', 'base', 'two']);
+    expect(extractApisFromFiles(files, ['/two.d.ts'], 'multi')[0]).toEqual(two);
+  });
+
+  test('an entry that is not a module yields an empty API instead of failing', () => {
+    expect(extractApisFromFiles({ '/x.d.ts': 'declare const g: number;' }, ['/x.d.ts'])[0]).toEqual({});
+  });
+});
+
+describe('changeAffectsSite', () => {
+  test.each([
+    ['make', { symbol: 'make' }, true],
+    ['Schema.errors', { symbol: 'Schema', path: 'Schema.errors' }, true],
+    ['Schema.errors', { symbol: 'Schema', path: 'Schema' }, false],
+    ['Schema.errors', { symbol: 'Schema', path: 'Schema.errors.length' }, true],
+    ['Schema.error', { symbol: 'Schema', path: 'Schema.errors' }, false],
+    ['Schema.errors', { symbol: 'Schema' }, true],
+    ['./sub#helper', { symbol: 'helper', path: 'helper' }, true],
+    ['other', { symbol: 'make', path: 'make' }, false],
+  ] as const)('%s vs %j', (name, site, expected) => {
+    expect(changeAffectsSite(name, site)).toBe(expected);
+  });
+});

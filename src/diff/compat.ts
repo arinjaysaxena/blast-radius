@@ -1,7 +1,7 @@
 // Cross-version type comparison. Both versions of a package are loaded into ONE
 // ts.Program under synthetic roots so the checker can relate their types.
 import ts from 'typescript';
-import { OPTIONS, memoryProgram } from '../extract/api.js';
+import { OPTIONS, ambientModuleSymbol, memoryProgram } from '../extract/api.js';
 import type { LoadedPackage } from '../extract/package.js';
 
 export const OLD_ROOT = '/__old__/node_modules';
@@ -34,12 +34,25 @@ export class VersionPair {
     const all: Record<string, string> = {};
     for (const side of ['old', 'new'] as const) {
       const pkg = side === 'old' ? oldPkg : newPkg;
-      for (const [path, text] of Object.entries(pkg.files)) all[this.roots[side] + path] = text;
+      for (const [path, text] of Object.entries(pkg.files)) all[this.roots[side] + path] = this.isolateAmbient(side, name, text);
     }
     const options: ts.CompilerOptions = { ...OPTIONS, noResolve: false };
     const rootNames = [...oldPkg.entries.map((e) => this.path('old', e.file)), ...newPkg.entries.map((e) => this.path('new', e.file))];
     this.program = ts.createProgram({ rootNames, options, host: memoryProgram(all, options) });
     this.checker = this.program.getTypeChecker();
+  }
+
+  /** Name under which a side's ambient `declare module 'pkg'` blocks are filed, so the two versions never merge. */
+  private ambientName(side: Side, name: string): string {
+    return `${side === 'old' ? '__old__' : '__new__'}:${name}`;
+  }
+
+  /** Rename `declare module 'pkg'` and `'pkg/sub'` blocks (script-style typings) to this side's private names. */
+  private isolateAmbient(side: Side, name: string, text: string): string {
+    if (!text.includes('declare module')) return text;
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(\\bdeclare\\s+module\\s+)(['"])(${escaped})((?:/[^'"]*)?)\\2`, 'g');
+    return text.replace(re, (_m, pre: string, q: string, n: string, rest: string) => `${pre}${q}${this.ambientName(side, n)}${rest}${q}`);
   }
 
   /** Synthetic path of a package-relative file on one side. */
@@ -51,7 +64,8 @@ export class VersionPair {
   exportsOf(side: Side, file: string): Map<string, ts.Symbol> {
     const out = new Map<string, ts.Symbol>();
     const sf = this.program.getSourceFile(this.path(side, file));
-    const mod = sf && this.checker.getSymbolAtLocation(sf);
+    const name = this.oldPkg.name ?? this.newPkg.name;
+    const mod = sf && (this.checker.getSymbolAtLocation(sf) ?? ambientModuleSymbol(this.checker, sf, name ? this.ambientName(side, name) : null));
     if (!mod) return out;
     for (const s of this.checker.getExportsOfModule(mod)) {
       out.set(s.name, s.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(s) : s);

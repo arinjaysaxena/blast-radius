@@ -1,6 +1,7 @@
 // Merge the structural engine (what changed) and the semantic engine (what breaks here) into one finding list.
 import type { ApiChange, CallSite, Finding, StructuralEvidence } from '../model/types.js';
 import type { SemanticFinding } from '../upgrade/delta.js';
+import { changeAffectsSite } from '../usage/map.js';
 
 const evidenceOf = (e: ApiChange): StructuralEvidence => ({
   change: e.change,
@@ -25,7 +26,7 @@ export function mergeFindings(entries: ApiChange[], sites: CallSite[], semantic:
   const structural = new Map<string, Finding>();
   for (const entry of entries) {
     if (entry.change === 'added' || (!entry.breaking && entry.deprecated === undefined)) continue;
-    for (const site of sites.filter((s) => s.symbol === entry.name)) {
+    for (const site of sites.filter((s) => changeAffectsSite(entry.name, s))) {
       const key = `${locKey(site.file, site.line, site.symbol)}:${site.column}:${entry.name}`;
       if (structural.has(key)) continue;
       structural.set(key, {
