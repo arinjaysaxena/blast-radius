@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { main, useColor } from '../src/cli/index.js';
-import type { ApiChange, CallSite, Report } from '../src/model/types.js';
+import type { ApiChange, CallSite, Finding, Report } from '../src/model/types.js';
 import { buildReport, codeFrame, exceedsThreshold, renderText } from '../src/report/index.js';
 import type { SemanticFinding } from '../src/upgrade/index.js';
 import { NEW_DTS, OLD_DTS, mapResolver, pkgDir, project } from './cli-fixtures.js';
@@ -125,5 +125,17 @@ describe('cli text output', () => {
   it('colours when attached to a terminal unless --no-color is given', async () => {
     expect((await run([], true)).out).toContain(`${ESC}[`);
     expect((await run(['--no-color'], true)).out).not.toContain(ESC);
+  });
+});
+
+describe('rename details', () => {
+  it('states the new name once when the reason already names it', () => {
+    const finding: Finding = {
+      id: 'a.ts:1:1:old', severity: 'breaking', symbol: 'old', path: 'old', file: 'a.ts', line: 1, column: 1, engines: ['structural'],
+      structural: { change: 'renamed', reasons: ['renamed to "fresh" (confidence 0.9)'], renamedTo: 'fresh', confidence: 0.9 },
+    };
+    const report = buildReport([], [], { pkg: 'p', scanned: true });
+    const text = renderText({ ...report, summary: { ...report.summary, total: 1, findings: 1 }, findings: [finding] }, { color: false });
+    expect(text.match(/renamed to/g)).toHaveLength(1);
   });
 });

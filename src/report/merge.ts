@@ -24,10 +24,12 @@ const locKey = (file: string, line: number, symbol: string): string => `${file}:
  */
 export function mergeFindings(entries: ApiChange[], sites: CallSite[], semantic: SemanticFinding[]): Finding[] {
   const structural = new Map<string, Finding>();
-  for (const entry of entries) {
+  // A subpath export that re-exports the root (`./esm.mjs#X` next to `X`) yields the same change twice; the plain name wins.
+  const ordered = [...entries].sort((a, b) => Number(a.name.includes('#')) - Number(b.name.includes('#')));
+  for (const entry of ordered) {
     if (entry.change === 'added' || (!entry.breaking && entry.deprecated === undefined)) continue;
     for (const site of sites.filter((s) => changeAffectsSite(entry.name, s))) {
-      const key = `${locKey(site.file, site.line, site.symbol)}:${site.column}:${entry.name}`;
+      const key = `${locKey(site.file, site.line, site.symbol)}:${site.column}:${site.path ?? site.symbol}`;
       if (structural.has(key)) continue;
       structural.set(key, {
         id: `${site.file}:${site.line}:${site.column}:${site.path ?? site.symbol}`,

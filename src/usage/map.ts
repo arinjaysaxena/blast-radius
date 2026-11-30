@@ -10,13 +10,15 @@ export interface MappedChanges {
 /**
  * Does a change to API entry `name` affect this site? Entries are named by export (`make`), by member
  * (`Schema.errors`) or, for subpath modules, with a `./sub#` prefix. A checker-resolved site matches by its member
- * path; a syntactic site (no path) knows only the export, so it matches every change below that export.
+ * path; a syntactic site (no usage kind) knows only the export, so it matches every change below that export.
  */
-export function changeAffectsSite(name: string, site: Pick<CallSite, 'symbol' | 'path'>): boolean {
+export function changeAffectsSite(name: string, site: Pick<CallSite, 'symbol' | 'path' | 'usage'>): boolean {
   const n = name.includes('#') ? name.slice(name.indexOf('#') + 1) : name;
   if (site.symbol === n) return true;
-  if (site.path !== undefined) return site.path === n || site.path.startsWith(`${n}.`);
-  return n.startsWith(`${site.symbol}.`);
+  // Checker-resolved sites omit `path` when it equals `symbol`; only the syntactic scanner lacks a usage kind.
+  if (site.usage === undefined) return site.path === undefined ? n.startsWith(`${site.symbol}.`) : site.path === n || site.path.startsWith(`${n}.`);
+  const path = site.path ?? site.symbol;
+  return path === n || path.startsWith(`${n}.`);
 }
 
 /**

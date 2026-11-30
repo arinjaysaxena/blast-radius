@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { diffPackages } from '../src/diff/index.js';
 import { extractApisFromFiles, extractPackage, loadPackage } from '../src/extract/index.js';
 import { changeAffectsSite } from '../src/usage/map.js';
+import { mergeFindings } from '../src/report/merge.js';
+import type { ApiChange, CallSite } from '../src/model/types.js';
 import { pkgDir } from './cli-fixtures.js';
 import { entryFor, mustEntry, tmpDir, writeTree } from './helpers.js';
 
@@ -100,6 +102,9 @@ describe('changeAffectsSite', () => {
     ['Schema.errors', { symbol: 'Schema', path: 'Schema.errors.length' }, true],
     ['Schema.error', { symbol: 'Schema', path: 'Schema.errors' }, false],
     ['Schema.errors', { symbol: 'Schema' }, true],
+    ['Schema.errors', { symbol: 'Schema', usage: 'import' }, false],
+    ['Schema.errors', { symbol: 'Schema', usage: 'construct' }, false],
+    ['Schema', { symbol: 'Schema', usage: 'construct' }, true],
     ['./sub#helper', { symbol: 'helper', path: 'helper' }, true],
     ['other', { symbol: 'make', path: 'make' }, false],
   ] as const)('%s vs %j', (name, site, expected) => {
@@ -149,5 +154,21 @@ declare module 'node:fs' { export * from 'fs'; }`,
     const changes = diffPackages(loadPackage(pkg('1.0.0', OLD)), loadPackage(pkg('2.0.0', NEW)));
     expect(entryFor(changes, 'fs#sep')).toBeUndefined();
     expect(changes.some((c) => c.name.startsWith('path#'))).toBe(false);
+  });
+});
+
+describe('mergeFindings', () => {
+  const change = (name: string): ApiChange => ({ name, change: 'removed', breaking: true, kind: 'variable', reasons: ['member "m" removed'] });
+  const site = (over: Partial<CallSite>): CallSite => ({ file: 'a.ts', line: 3, column: 5, symbol: 'Opt', kind: 'use', text: 'x', usage: 'reference', ...over });
+
+  test('a root export mirrored by a subpath entry yields one finding per site', () => {
+    const f = mergeFindings([change('./esm.mjs#Opt.m'), change('Opt.m')], [site({ path: 'Opt.m' })], []);
+    expect(f).toHaveLength(1);
+    expect(f[0]?.structural?.reasons).toEqual(['member "m" removed']);
+  });
+
+  test('a member change is not reported on the import or construction of its owner', () => {
+    const f = mergeFindings([change('Opt.m')], [site({ usage: 'import', kind: 'import' }), site({ usage: 'construct', column: 9 })], []);
+    expect(f).toEqual([]);
   });
 });

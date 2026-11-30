@@ -1,16 +1,37 @@
 # blast-radius
 
-Diff the public API of two versions of an npm package and see exactly which places in **your** code are affected: "these 6 places touch changed APIs".
+> Before you bump a dependency, see exactly which lines of **your** code it breaks, type-checked against the new version, without installing it.
 
-It reads the type declarations of both versions with the TypeScript compiler API, classifies every change (added, removed, renamed, signature changed, breaking or not), then scans your project for imports and usages of the symbols that changed. No network or model is needed for the analysis.
+Dependabot opens a PR that says `commander 11.1.0 → 12.1.0` and the changelog is long. CI may or may not catch the break: tests rarely cover every call site, and types only fail once the upgrade is installed and compiled. blast-radius answers the question directly: **which of my call sites are affected, and why.**
 
-<!-- ![demo](docs/demo.gif) -->
-_Demo GIF: coming soon (recording steps below)._
+```text
+$ blast-radius commander@11.1.0 commander@12.1.0 --project .
 
-<!-- To record docs/demo.gif, then uncomment the image above:
-  1. Run the "Try it" commands below in a clean terminal (font size 16, width 100 columns).
-  2. Record with: asciinema rec demo.cast && agg demo.cast docs/demo.gif
-  3. Keep it under 15 seconds and commit docs/demo.gif. -->
+commander 11.1.0 → 12.1.0   8 API changes · 4 breaking · 2 affected call sites
+
+✖ src/cli.ts:6:9  Command.addHelpCommand  BREAKING
+    no remaining overload accepts (enableOrNameAndArgs?: string | boolean | undefined, description?: string | undefined): Command
+    deprecated: since v12, instead use helpCommand
+    4 │ const verbose = new Option('-v, --verbose', 'more output');
+    5 │ program.addOption(verbose);
+  > 6 │ program.addHelpCommand('help [cmd]', 'show help');
+      │         ^^^^^^^^^^^^^^
+
+✖ src/cli.ts:7:21  Option.fullDescription  BREAKING  type error TS2551
+    Property 'fullDescription' does not exist on type 'Option'. Did you mean 'description'?
+    member "fullDescription" removed
+    5 │ program.addOption(verbose);
+    6 │ program.addHelpCommand('help [cmd]', 'show help');
+  > 7 │ console.log(verbose.fullDescription());
+      │                     ^^^^^^^^^^^^^^^
+
+2 findings, 1 confirmed by the type-check.
+```
+
+Two independent engines feed one report, and every finding names which one produced it:
+
+- **API diff (structural)** extracts the public API of both versions with the TypeScript compiler API and classifies each change with the type checker's assignability relation. It explains *what changed*.
+- **Virtual upgrade type-check (semantic)** compiles your project in memory with the package resolved to the *new* version (from the fetched tarball) and reports only the diagnostics that are new compared with the old version. It proves *it breaks here* (`type error TS2551` above).
 
 ## Install
 
@@ -54,21 +75,53 @@ echo '{"name":"acme-http","version":"2.0.0","types":"index.d.ts"}' > /tmp/br/new
 printf 'export function get(url: string): Promise<string>;\nexport function fetchJson(url: string): Promise<unknown>;\nexport function legacy(): void;\n' > /tmp/br/old/index.d.ts
 printf 'export function get(url: string, opts: { timeout: number }): Promise<string>;\nexport function getJson(url: string): Promise<unknown>;\n' > /tmp/br/new/index.d.ts
 printf "import { get, fetchJson, legacy } from 'acme-http';\nlegacy();\nfetchJson('/a');\nget('/b');\n" > /tmp/br/proj/src/app.ts
-node dist/cli.js /tmp/br/old /tmp/br/new --project /tmp/br/proj
+node dist/cli.js /tmp/br/old /tmp/br/new --project /tmp/br/proj --no-color
 ```
 
-Output:
+Output (add `--format md` for the Markdown used in PR comments):
 
 ```text
-## Blast radius: `acme-http` `1.0.0` → `2.0.0`
+acme-http 1.0.0 → 2.0.0   3 API changes · 3 breaking · 6 affected call sites
 
-3 API changes: 3 breaking, 0 added, 1 removed, 1 renamed, 1 changed.
+✖ src/app.ts:1:10  get  BREAKING
+    required parameter "opts" added
+  > 1 │ import { get, fetchJson, legacy } from 'acme-http';
+      │          ^^^
 
-#### `fetchJson` (renamed, breaking)
-- renamed to "getJson"
-- `src/app.ts:1`
-- `src/app.ts:3`
-...
+✖ src/app.ts:1:15  fetchJson  BREAKING  type error TS2305
+    Module '"acme-http"' has no exported member 'fetchJson'.
+    renamed to "getJson" (confidence 0.65)
+  > 1 │ import { get, fetchJson, legacy } from 'acme-http';
+      │               ^^^^^^^^^
+
+✖ src/app.ts:1:26  legacy  BREAKING  type error TS2305
+    Module '"acme-http"' has no exported member 'legacy'.
+    removed from the public API
+  > 1 │ import { get, fetchJson, legacy } from 'acme-http';
+      │                          ^^^^^^
+
+✖ src/app.ts:2:1  legacy  BREAKING
+    removed from the public API
+    1 │ import { get, fetchJson, legacy } from 'acme-http';
+  > 2 │ legacy();
+      │ ^^^^^^
+
+✖ src/app.ts:3:1  fetchJson  BREAKING
+    renamed to "getJson" (confidence 0.65)
+    1 │ import { get, fetchJson, legacy } from 'acme-http';
+    2 │ legacy();
+  > 3 │ fetchJson('/a');
+      │ ^^^^^^^^^
+
+✖ src/app.ts:4:1  get  BREAKING  type error TS2554
+    Expected 2 arguments, but got 1.
+    required parameter "opts" added
+    2 │ legacy();
+    3 │ fetchJson('/a');
+  > 4 │ get('/b');
+      │ ^^^
+
+6 findings, 3 confirmed by the type-check.
 ```
 
 ## GitHub Action
@@ -100,25 +153,41 @@ Inputs: `old`, `new`, `project` (default `.`), `lockfile` (detected when empty),
 
 ## How it works
 
-1. **Extract.** Resolve each package's entry types via `package.json` (`types`, `typings`, `exports`) and walk the exported declarations with the TypeScript compiler API: functions and overloads, classes (public members only), interfaces, enums, namespaces, type aliases, re-exports and default exports.
-2. **Diff.** Compare the two symbol tables. Removed symbols, new required parameters, changed types and removed members are classified as breaking; additions and new optional parameters are not. A removed symbol with a matching signature and a similar name is reported as a rename.
-3. **Map.** Scan the project's TypeScript and JavaScript files, resolve imports from the package (including aliased and namespace imports) and use the type checker to find every usage of a changed symbol, reported as `file:line`.
-4. **Report.** Render Markdown or JSON. Very large files are skipped with a warning.
+1. **Resolve.** `name@range` is looked up in the registry from your `.npmrc`, the tarball is checked against its sha512 integrity and unpacked into a content-addressed cache. `file:` and local paths work too; packages without bundled types use `@types/<name>`.
+2. **Extract.** Entry points follow Node and TypeScript rules: `exports` conditions and subpaths, `typesVersions`, `types`/`typings`, then `main` with a sibling `.d.ts`. Every subpath export is its own module. Script-style typings (`declare module 'fs'` blocks, as in `@types/node` and date-fns 2) are read module by module.
+3. **Diff.** Both versions are loaded into one `ts.Program` under synthetic roots and compared with the checker: parameters, return types, members, enums, overloads, type-parameter constraints, variance-aware. Removed and added symbols are paired into renames with a confidence score, and `@deprecated` tags are reported without being counted as breaking. The full rule table is in [docs/DESIGN.md](docs/DESIGN.md).
+4. **Map.** Your `tsconfig.json` (paths, project references, npm/pnpm/yarn workspaces; `allowJs` for JavaScript projects) is loaded and every use of the package is resolved through the checker back to the exported symbol, including destructuring, namespace imports and method chains.
+5. **Upgrade check.** A custom compiler host resolves the package to the cached new version while everything else resolves normally. Diagnostics that appear only with the new version, on lines that touch the package, become semantic findings and are merged with the structural ones.
+
+## Benchmarks
+
+`npm run bench` times the stages on real packages (cold registry fetch excluded; Node 22, one core of a CI container). The `diff` column is the checker-based comparison of both complete versions:
+
+| Upgrade | Entry modules | Changes | Breaking | Read | Diff |
+| --- | --- | --- | --- | --- | --- |
+| zod 3.23.8 → 4.0.0 | 91 | 2419 | 241 | 34 ms | 3.6 s |
+| commander 11.1.0 → 12.1.0 | 4 | 8 | 4 | <1 ms | 0.13 s |
+| uuid 8.3.2 → 9.0.1 | 2 | 0 | 0 | 1 ms | 0.04 s |
+| date-fns 2.30.0 → 3.6.0 | 607 | 2683 | 1922 | 0.9 s | 4.9 s |
+| @types/node 18.19.0 → 20.11.0 | 2 | 114 | 74 | 12 ms | 21.7 s |
+| chalk 4.1.2 → 5.3.0 | 2 | 30 | 7 | <1 ms | 0.04 s |
+
+date-fns 3 dropped default exports and the `esm/` deep paths, which is why that row is so large: those are real breaking changes for code that imports them.
 
 ## Roadmap
 
-- Member-level call sites for changed class methods and properties
-- Peer-dependency and `exports` map diffing
-- SARIF output for code scanning
-- Monorepo mode: scan several projects at once
+See [PLAN.md](PLAN.md): codemods (`--fix`), transitive impact through leaked types, changelog cross-references, watch mode, an HTML report and a docs site.
 
 ## Development
 
 ```sh
 npm install
-npm test        # offline; uses fixture packages on disk
+npm test            # offline; fixture packages on disk
 npm run lint
+npm run typecheck
 npm run build
+npm run test:e2e    # opt-in, needs network: zod, commander, uuid, date-fns, @types/node, chalk
+npm run bench       # opt-in, needs network: timings table above
 ```
 
 ## License

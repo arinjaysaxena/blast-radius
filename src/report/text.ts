@@ -72,7 +72,8 @@ function details(f: Finding): string[] {
   const reason = f.structural?.reasons[0];
   if (reason) out.push(reason);
   if (f.structural?.deprecated) out.push(`deprecated: ${f.structural.deprecated}`);
-  if (f.structural?.renamedTo) out.push(`renamed to ${f.structural.renamedTo}`);
+  const renamedTo = f.structural?.renamedTo;
+  if (renamedTo && !reason?.includes(renamedTo)) out.push(`renamed to ${renamedTo}`);
   return out.filter(Boolean);
 }
 
