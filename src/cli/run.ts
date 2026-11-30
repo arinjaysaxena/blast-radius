@@ -4,7 +4,7 @@ import { loadPackage } from '../extract/index.js';
 import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
-import { buildReport, renderJson, renderMarkdown, renderSarif, renderText } from '../report/index.js';
+import { buildReport, renderHtml, renderJson, renderMarkdown, renderSarif, renderText } from '../report/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
 import type { UpgradeResult } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
@@ -142,5 +142,6 @@ function render(report: Report, opts: RunOptions): string {
         }
       }
     : undefined;
+  if (opts.format === 'html') return renderHtml(report, source ? { source } : {});
   return renderText(report, { color: opts.color ?? false, ...(source ? { source } : {}) });
 }

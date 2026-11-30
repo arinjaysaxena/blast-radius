@@ -1,6 +1,6 @@
 // Command-line argument parsing for the blast-radius CLI.
 
-export type OutputFormat = 'text' | 'md' | 'json' | 'sarif';
+export type OutputFormat = 'text' | 'md' | 'json' | 'sarif' | 'html';
 export type FailOn = 'none' | 'deprecated' | 'breaking';
 export type ColorMode = 'auto' | 'always' | 'never';
 
@@ -35,7 +35,7 @@ export const USAGE = [
   '',
   'options:',
   '  --project <dir>       scan this project for call sites of changed symbols',
-  '  --format text|md|json|sarif  report format (default text)',
+  '  --format text|md|json|sarif|html  report format (default text)',
   '  --sarif-prefix <dir>  directory of --project relative to the repository root, used in SARIF paths',
   '  --out <file>          write the report to a file instead of stdout',
   '  --fail-on <level>     exit with status 1 on breaking or deprecated findings: breaking, deprecated or none',
@@ -71,7 +71,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       case '--project': o.project = value(); break;
       case '--format': {
         const f = value();
-        if (f !== 'text' && f !== 'md' && f !== 'json' && f !== 'sarif') throw new UsageError('--format must be text, md, json or sarif');
+        if (f !== 'text' && f !== 'md' && f !== 'json' && f !== 'sarif' && f !== 'html') throw new UsageError('--format must be text, md, json, sarif or html');
         o.format = f;
         break;
       }

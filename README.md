@@ -56,7 +56,7 @@ blast-radius <old> <new> [options]
 | Option | Meaning |
 | --- | --- |
 | `--project dir` | Scan this project for call sites of changed symbols |
-| `--format text\|md\|json\|sarif` | Terminal report with code frames (default), Markdown, JSON ([schema](docs/json-schema.md)) or SARIF 2.1.0 for code scanning |
+| `--format text\|md\|json\|sarif\|html` | Terminal report with code frames (default), Markdown, a self-contained HTML page with a sortable table, JSON ([schema](docs/json-schema.md)) or SARIF 2.1.0 for code scanning |
 | `--sarif-prefix dir` | Directory of `--project` relative to the repository root, so SARIF paths match the repo |
 | `--out file` | Write the report to a file instead of stdout |
 | `--fail-on breaking\|deprecated\|none` | Exit with status 1 at this severity (`--fail-on-breaking` is an alias for `breaking`) |
@@ -176,7 +176,7 @@ date-fns 3 dropped default exports and the `esm/` deep paths, which is why that 
 
 ## Roadmap
 
-See [PLAN.md](PLAN.md): codemods (`--fix`), transitive impact through leaked types, changelog cross-references, watch mode, an HTML report and a docs site.
+See [PLAN.md](PLAN.md): codemods (`--fix`), transitive impact through leaked types, changelog cross-references, watch mode and a docs site.
 
 ## Development
 

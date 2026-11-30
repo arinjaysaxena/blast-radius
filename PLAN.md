@@ -63,6 +63,6 @@ Rules for v1:
 - [ ] Transitive impact: flag breaking changes in dependencies of dependencies that leak through public types
 - [ ] Changelog cross-reference: attach the release-notes paragraph that mentions each changed symbol
 - [ ] Watch mode for local package development (`--watch` against a linked package)
-- [ ] HTML report with a sortable table and inline code
+- [x] HTML report with a sortable table and inline code (`--format html`)
 - [ ] Performance: incremental extraction cache keyed by package integrity; parallel workspaces
 - [ ] Docs site (GitHub Pages) with real upgrade case studies
