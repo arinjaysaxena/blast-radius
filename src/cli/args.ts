@@ -1,4 +1,5 @@
 // Command-line argument parsing for the blast-radius CLI.
+import { parseSpec } from '../registry/resolver.js';
 
 export type OutputFormat = 'text' | 'md' | 'json' | 'sarif' | 'html';
 export type FailOn = 'none' | 'deprecated' | 'breaking';
@@ -25,6 +26,8 @@ export interface CliOptions {
   changelog: boolean;
   /** Do not read or write the cached diff of the two versions. */
   noCache: boolean;
+  /** Re-run whenever a local package or the project changes. */
+  watch: boolean;
   help: boolean;
 }
 
@@ -49,15 +52,18 @@ export const USAGE = [
   '  --no-types-fallback   do not look for @types/<name> when a package ships no types',
   '  --no-changelog        do not look up release notes that mention changed symbols',
   '  --no-cache            do not reuse or store the diff of these two versions',
+  '  --watch               re-run when a local package or the --project directory changes (needs a local <old> or <new>)',
   '  --max-files <n>       scan at most n project files',
   '  -h, --help            show this help',
 ].join('\n');
+
+const isLocalSpec = (spec: string): boolean => parseSpec(spec)?.kind === 'path';
 
 /** Parse `argv` (without the node and script entries). */
 export function parseArgs(argv: readonly string[]): CliOptions {
   const o: CliOptions = {
     old: '', new: '', project: null, format: 'text', out: null, sarifPrefix: '',
-    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, changelog: true, noCache: false, help: false,
+    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, changelog: true, noCache: false, watch: false, help: false,
   };
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -96,6 +102,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       case '--no-types-fallback': o.noTypesFallback = true; break;
       case '--no-changelog': o.changelog = false; break;
       case '--no-cache': o.noCache = true; break;
+      case '--watch': o.watch = true; break;
       case '--max-files': {
         const raw = value();
         const n = Number(raw);
@@ -113,5 +120,9 @@ export function parseArgs(argv: readonly string[]): CliOptions {
   if (o.help) return o;
   if (positional.length !== 2) throw new UsageError('expected exactly two arguments: <old> <new>');
   [o.old, o.new] = positional as [string, string];
+  if (o.watch) {
+    if (!isLocalSpec(o.old) && !isLocalSpec(o.new)) throw new UsageError('--watch needs a local package directory as <old> or <new>');
+    if (o.out === null && o.format !== 'text' && o.format !== 'md') throw new UsageError('--watch with --format json, sarif or html needs --out so each run replaces the report');
+  }
   return o;
 }

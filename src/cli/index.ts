@@ -1,12 +1,19 @@
 // blast-radius CLI entry logic. `main` takes injectable I/O so tests never touch the network or process state.
 import { writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 import { UsageError, USAGE, parseArgs } from './args.js';
+import type { CliOptions } from './args.js';
+import { parseSpec } from '../registry/resolver.js';
+import { watchDirs } from './watch.js';
+import type { WatchFn } from './watch.js';
 import { exceedsThreshold } from '../report/index.js';
 import { createDiffCache, createResolver, run } from './run.js';
 import type { SpecResolver } from './run.js';
 
 export { USAGE, UsageError, parseArgs } from './args.js';
 export type { CliOptions, OutputFormat } from './args.js';
+export { nodeWatch, watchDirs } from './watch.js';
+export type { WatchFn, WatchHandle, WatchOptions } from './watch.js';
 export { createDiffCache, createResolver, run } from './run.js';
 export type { ResolverConfig, RunDeps, RunOptions, RunResult, SpecResolver } from './run.js';
 
@@ -30,8 +37,17 @@ export function useColor(mode: 'auto' | 'always' | 'never', isTTY: boolean, env:
   return isTTY && env['TERM'] !== 'dumb';
 }
 
+export interface WatchDeps {
+  /** Replaces the file watcher (tests). */
+  watch?: WatchFn;
+  /** Ends watch mode; by default Ctrl-C does. */
+  signal?: AbortSignal;
+  /** Quiet period before a re-run, in milliseconds. */
+  debounceMs?: number;
+}
+
 /** Run the CLI and return the process exit code: 0 ok, 1 when `--fail-on` is crossed, 2 error. */
-export async function main(argv: readonly string[], deps: MainDeps = {}): Promise<number> {
+export async function main(argv: readonly string[], deps: MainDeps & WatchDeps = {}): Promise<number> {
   const log = deps.log ?? ((m: string) => { console.log(m); });
   const warn = deps.warn ?? ((m: string) => { console.error(m); });
   let opts;
@@ -46,17 +62,64 @@ export async function main(argv: readonly string[], deps: MainDeps = {}): Promis
     log(USAGE);
     return 0;
   }
-  try {
+  const cwd = deps.cwd ?? process.cwd();
+  const analyse = async (): Promise<number> => {
     const resolver =
       deps.resolver ??
       createResolver({ offline: opts.offline, noTypesFallback: opts.noTypesFallback, ...(deps.cwd ? { cwd: deps.cwd } : {}) });
     const color = useColor(opts.color, !opts.out && (deps.isTTY ?? process.stdout.isTTY), deps.env ?? process.env);
-    const { report, text } = await run({ ...opts, color }, { resolver, diffCache: deps.resolver ? undefined : createDiffCache({ disabled: opts.noCache, env: deps.env ?? process.env }), warn: (m) => { warn(`warning: ${m}`); } });
+    const diffCache = deps.resolver ? undefined : createDiffCache({ disabled: opts.noCache, env: deps.env ?? process.env });
+    const { report, text } = await run({ ...opts, color }, { resolver, diffCache, warn: (m) => { warn(`warning: ${m}`); } });
     if (opts.out) writeFileSync(opts.out, text);
     else log(text.replace(/\n$/, ''));
     return exceedsThreshold(report, opts.failOn) ? 1 : 0;
+  };
+  try {
+    if (!opts.watch) return await analyse();
+    return await watchMode(opts, analyse, { cwd, warn, log, deps });
   } catch (e) {
     warn(`error: ${e instanceof Error ? e.message : String(e)}`);
     return 2;
   }
+}
+
+/** Analyse once, then again after every change under the local packages and the project, until interrupted. */
+async function watchMode(
+  opts: CliOptions,
+  analyse: () => Promise<number>,
+  ctx: { cwd: string; warn: (m: string) => void; log: (m: string) => void; deps: WatchDeps },
+): Promise<number> {
+  const dirs = [opts.old, opts.new]
+    .map((spec) => parseSpec(spec))
+    .flatMap((p) => (p?.kind === 'path' ? [resolve(ctx.cwd, p.path)] : []));
+  if (opts.project) dirs.push(resolve(ctx.cwd, opts.project));
+  const controller = new AbortController();
+  const signal = ctx.deps.signal ?? controller.signal;
+  const onSigint = (): void => { controller.abort(); };
+  if (!ctx.deps.signal) process.once('SIGINT', onSigint);
+  const attempt = async (): Promise<void> => {
+    try {
+      await analyse();
+    } catch (e) {
+      ctx.warn(`error: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+  try {
+    await attempt(); // a failing first run keeps watching: the package is probably mid-edit
+    ctx.warn(`watching ${dirs.map((d) => relative(ctx.cwd, d) || '.').join(', ')} (Ctrl-C to stop)`);
+    await watchDirs({
+      dirs,
+      signal,
+      ignore: opts.out ? [resolve(ctx.cwd, opts.out)] : [],
+      onChange: async (changed) => {
+        ctx.warn(`change detected (${changed.length} file${changed.length === 1 ? '' : 's'}), re-running`);
+        await attempt();
+      },
+      ...(ctx.deps.watch ? { watch: ctx.deps.watch } : {}),
+      ...(ctx.deps.debounceMs !== undefined ? { debounceMs: ctx.deps.debounceMs } : {}),
+    });
+  } finally {
+    process.removeListener('SIGINT', onSigint);
+  }
+  return 0;
 }
