@@ -1,6 +1,7 @@
 // Monorepo analysis: scan every workspace that depends on the package and merge the results into one usage.
 import type { CallSite } from '../model/types.js';
 import type { SemanticFinding, UpgradeResult } from '../upgrade/index.js';
+import { mapLimit } from './pool.js';
 import { discoverWorkspaces, workspacePath, workspacesUsing } from '../usage/index.js';
 
 /** The call sites and the semantic result for one scanned project (or the merge of several). */
@@ -10,7 +11,7 @@ export interface Usage {
 }
 
 /** Analyses one project directory; paths in the result are relative to that directory. */
-export type ProjectAnalyser = (projectDir: string) => Usage;
+export type ProjectAnalyser = (projectDir: string) => Usage | Promise<Usage>;
 
 /** `prefix/file` for a workspace, or `file` for the repository root (`.`). */
 export const withPrefix = (prefix: string, file: string): string => (prefix === '.' || prefix === '' ? file : `${prefix}/${file}`);
@@ -60,12 +61,13 @@ export interface WorkspaceScan {
 
 /**
  * Analyse every workspace of the repository at `root` that lists `pkg` as a dependency. Returns null when `root`
- * declares no workspaces, so the caller falls back to treating `root` as one project.
+ * declares no workspaces, so the caller falls back to treating `root` as one project. Up to `jobs` workspaces are
+ * analysed at once (pass an analyser that runs off the main thread to benefit); the merged order never depends on it.
  */
-export function analyseWorkspaces(root: string, pkg: string, analyse: ProjectAnalyser): WorkspaceScan | null {
+export async function analyseWorkspaces(root: string, pkg: string, analyse: ProjectAnalyser, jobs = 1): Promise<WorkspaceScan | null> {
   const layout = discoverWorkspaces(root);
   if (layout.manager === 'none') return null;
   const users = workspacesUsing(layout, pkg);
-  const usages = users.map((w) => prefixUsage(workspacePath(layout, w), analyse(w.dir)));
+  const usages = await mapLimit(users, jobs, async (w) => prefixUsage(workspacePath(layout, w), await analyse(w.dir)));
   return { analysed: users.map((w) => workspacePath(layout, w)), usage: mergeUsages(usages) };
 }

@@ -22,6 +22,8 @@ export interface CliOptions {
   noTypesFallback: boolean;
   /** Maximum number of project files to scan. */
   maxFiles: number | null;
+  /** Monorepo workspaces analysed in parallel; null picks one per spare CPU core. */
+  jobs: number | null;
   /** Attach release-note paragraphs from the package changelog to each change. */
   changelog: boolean;
   /** Do not read or write the cached diff of the two versions. */
@@ -54,6 +56,7 @@ export const USAGE = [
   '  --no-cache            do not reuse or store the diff of these two versions',
   '  --watch               re-run when a local package or the --project directory changes (needs a local <old> or <new>)',
   '  --max-files <n>       scan at most n project files',
+  '  --jobs <n>            analyse up to n monorepo workspaces in parallel (default: spare CPU cores; 1 disables threads)',
   '  -h, --help            show this help',
 ].join('\n');
 
@@ -63,7 +66,7 @@ const isLocalSpec = (spec: string): boolean => parseSpec(spec)?.kind === 'path';
 export function parseArgs(argv: readonly string[]): CliOptions {
   const o: CliOptions = {
     old: '', new: '', project: null, format: 'text', out: null, sarifPrefix: '',
-    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, changelog: true, noCache: false, watch: false, help: false,
+    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, jobs: null, changelog: true, noCache: false, watch: false, help: false,
   };
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -108,6 +111,13 @@ export function parseArgs(argv: readonly string[]): CliOptions {
         const n = Number(raw);
         if (!/^\d+$/.test(raw) || n < 1) throw new UsageError('--max-files must be a positive integer');
         o.maxFiles = n;
+        break;
+      }
+      case '--jobs': {
+        const raw = value();
+        const n = Number(raw);
+        if (!/^\d+$/.test(raw) || n < 1) throw new UsageError('--jobs must be a positive integer');
+        o.jobs = n;
         break;
       }
       case '-h':

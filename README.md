@@ -67,6 +67,7 @@ blast-radius <old> <new> [options]
 | `--no-cache` | Do not reuse or store the diff of these two versions. Diffs are cached by a hash of both declaration trees, the TypeScript version and the engine version, next to the package cache (`BLAST_RADIUS_CACHE`) |
 | `--watch` | Keep running: analyse once, then re-run whenever a local `<old>`/`<new>` package or the `--project` directory changes (debounced; `node_modules`, `.git` and the `--out` file are ignored). Needs a local package; with `--format json`, `sarif` or `html` it needs `--out`. Ctrl-C stops it |
 | `--max-files n` | Scan at most `n` project files |
+| `--jobs n` | Analyse up to `n` monorepo workspaces in parallel threads (default: spare CPU cores; `1` disables threads) |
 | `-h, --help` | Print usage |
 
 ### Try it

@@ -56,9 +56,9 @@ describe('analyseWorkspaces', () => {
     return root;
   };
 
-  it('analyses only the workspaces that depend on the package, in directory order', () => {
+  it("analyses only the workspaces that depend on the package, in directory order", async () => {
     const seen: string[] = [];
-    const scan = analyseWorkspaces(tree(), 'kit', (dir) => {
+    const scan = await analyseWorkspaces(tree(), 'kit', (dir) => {
       seen.push(dir.split(/[\\/]/).slice(-1)[0] ?? '');
       return { sites: [site('src/f.ts')], upgrade: null };
     });
@@ -67,10 +67,10 @@ describe('analyseWorkspaces', () => {
     expect(scan?.usage.sites.map((s) => s.file)).toEqual(['packages/app/src/f.ts', 'packages/lib/src/f.ts']);
   });
 
-  it('returns null for a directory that declares no workspaces', () => {
+  it("returns null for a directory that declares no workspaces", async () => {
     const root = tmpDir('br-single-');
     writeTree(root, { 'package.json': JSON.stringify({ name: 'solo', dependencies: { kit: '1' } }) });
-    expect(analyseWorkspaces(root, 'kit', () => ({ sites: [], upgrade: null }))).toBeNull();
+    expect(await analyseWorkspaces(root, 'kit', () => ({ sites: [], upgrade: null }))).toBeNull();
   });
 
   it('reports findings from every workspace with repository-relative paths', async () => {

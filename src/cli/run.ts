@@ -10,9 +10,11 @@ import { checkUpgrade } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
 import type { LoadedProject } from '../usage/index.js';
 import { readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import type { OutputFormat } from './args.js';
 import type { UpgradeResult } from '../upgrade/index.js';
+import { findWorkerScript, runInWorker } from './worker-client.js';
 import { analyseWorkspaces } from './workspaces.js';
 import type { Usage } from './workspaces.js';
 
@@ -32,6 +34,8 @@ export interface RunOptions {
   color?: boolean;
   /** Project directory relative to the repository root, used for SARIF paths. */
   sarifPrefix?: string;
+  /** Workspaces of a monorepo analysed at once, each in its own thread (default: one per spare CPU core). */
+  jobs?: number | null;
 }
 
 export interface RunDeps {
@@ -40,6 +44,8 @@ export interface RunDeps {
   warn?: (message: string) => void;
   /** Reuses the diff of two package versions already analysed; omit to always recompute. */
   diffCache?: DiffCache;
+  /** Worker entry for parallel workspace analysis; defaults to the one built next to this module, null disables threads. */
+  workerScript?: string | null;
 }
 
 export interface RunResult {
@@ -84,10 +90,20 @@ const noticeFor = (p: ResolvedPackage): string | null =>
  * checker against the old version (so the package need not be installed); a project that cannot be loaded, or one
  * with no checker-resolvable usage, falls back to a syntactic scan of import statements.
  */
-function analyseProject(opts: RunOptions, name: string, dirs: { oldDir: string; newDir: string }, warn: (msg: string) => void): Usage {
+async function analyseProject(opts: RunOptions, name: string, dirs: { oldDir: string; newDir: string }, warn: (msg: string) => void, workerScript: string | null): Promise<Usage> {
   const project = opts.project;
   if (!project) return { sites: [], upgrade: null };
-  const scan = analyseWorkspaces(project, name, (dir) => analyseDirectory({ ...opts, project: dir }, name, dirs, warn));
+  const script = workerScript;
+  const jobs = script ? Math.max(1, opts.jobs ?? availableParallelism() - 1) : 1;
+  const analyse = (dir: string): Usage | Promise<Usage> => {
+    const task: DirectoryTask = { opts: { ...opts, project: dir }, name, dirs };
+    if (!script || jobs === 1) return analyseDirectory(task.opts, name, dirs, warn);
+    return runInWorker<{ usage: Usage; warnings: string[] }>(script, task).then((r) => {
+      for (const m of r.warnings) warn(m);
+      return r.usage;
+    });
+  };
+  const scan = await analyseWorkspaces(project, name, analyse, jobs);
   if (scan) {
     if (!scan.analysed.length) warn(`no workspace of ${project} depends on ${name}`);
     return scan.usage;
@@ -95,8 +111,15 @@ function analyseProject(opts: RunOptions, name: string, dirs: { oldDir: string; 
   return analyseDirectory(opts, name, dirs, warn);
 }
 
+/** What a worker thread needs to analyse one directory. */
+export interface DirectoryTask {
+  opts: RunOptions;
+  name: string;
+  dirs: { oldDir: string; newDir: string };
+}
+
 /** Analyse one project directory (a plain package or a single workspace). */
-function analyseDirectory(opts: RunOptions, name: string, dirs: { oldDir: string; newDir: string }, warn: (msg: string) => void): Usage {
+export function analyseDirectory(opts: RunOptions, name: string, dirs: { oldDir: string; newDir: string }, warn: (msg: string) => void): Usage {
   const project = opts.project;
   if (!project) return { sites: [], upgrade: null };
   const skipped = new Set<string>();
@@ -126,7 +149,7 @@ function analyseDirectory(opts: RunOptions, name: string, dirs: { oldDir: string
 }
 
 /** Resolve both versions, diff their public APIs, scan the project and render the report. */
-export async function run(opts: RunOptions, { resolver, warn = () => undefined, diffCache }: RunDeps): Promise<RunResult> {
+export async function run(opts: RunOptions, { resolver, warn = () => undefined, diffCache, workerScript }: RunDeps): Promise<RunResult> {
   const [a, b] = await Promise.all([resolver.resolve(opts.old), resolver.resolve(opts.new)]);
   for (const p of [a, b]) {
     const notice = noticeFor(p);
@@ -139,7 +162,7 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined, 
     ? diffed
     : annotateChanges(diffed, readChangelog(b.dir) ?? readChangelog(a.dir), oldPkg.version, newPkg.version).changes;
   const name = newPkg.name ?? oldPkg.name;
-  const { sites, upgrade } = opts.project && name ? analyseProject(opts, name, { oldDir: a.dir, newDir: b.dir }, warn) : { sites: [], upgrade: null };
+  const { sites, upgrade } = opts.project && name ? await analyseProject(opts, name, { oldDir: a.dir, newDir: b.dir }, warn, workerScript === undefined ? findWorkerScript(import.meta.url) : workerScript) : { sites: [], upgrade: null };
   const report = buildReport(entries, sites, {
     pkg: name,
     oldLabel: oldPkg.version ?? a.label,
