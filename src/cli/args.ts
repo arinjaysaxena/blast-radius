@@ -30,6 +30,12 @@ export interface CliOptions {
   noCache: boolean;
   /** Re-run whenever a local package or the project changes. */
   watch: boolean;
+  /** Preview codemods for renamed exports as a diff (applied with `write`). */
+  fix: boolean;
+  /** With `fix`: write the rewritten files instead of only printing the diff. */
+  write: boolean;
+  /** Lowest rename confidence (0..1) that `fix` rewrites. */
+  fixMinConfidence: number;
   help: boolean;
 }
 
@@ -55,6 +61,9 @@ export const USAGE = [
   '  --no-changelog        do not look up release notes that mention changed symbols',
   '  --no-cache            do not reuse or store the diff of these two versions',
   '  --watch               re-run when a local package or the --project directory changes (needs a local <old> or <new>)',
+  '  --fix                 preview a diff that updates your code for renamed exports (needs --project)',
+  '  --write               with --fix: apply the changes to your files',
+  '  --fix-min-confidence <n>  only rewrite renames detected with at least this confidence, 0 to 1 (default 0.7)',
   '  --max-files <n>       scan at most n project files',
   '  --jobs <n>            analyse up to n monorepo workspaces in parallel (default: spare CPU cores; 1 disables threads)',
   '  -h, --help            show this help',
@@ -66,7 +75,7 @@ const isLocalSpec = (spec: string): boolean => parseSpec(spec)?.kind === 'path';
 export function parseArgs(argv: readonly string[]): CliOptions {
   const o: CliOptions = {
     old: '', new: '', project: null, format: 'text', out: null, sarifPrefix: '',
-    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, jobs: null, changelog: true, noCache: false, watch: false, help: false,
+    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, jobs: null, changelog: true, noCache: false, watch: false, fix: false, write: false, fixMinConfidence: 0.7, help: false,
   };
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -106,6 +115,15 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       case '--no-changelog': o.changelog = false; break;
       case '--no-cache': o.noCache = true; break;
       case '--watch': o.watch = true; break;
+      case '--fix': o.fix = true; break;
+      case '--write': o.write = true; break;
+      case '--fix-min-confidence': {
+        const raw = value();
+        const n = Number(raw);
+        if (raw.trim() === '' || !Number.isFinite(n) || n < 0 || n > 1) throw new UsageError('--fix-min-confidence must be a number between 0 and 1');
+        o.fixMinConfidence = n;
+        break;
+      }
       case '--max-files': {
         const raw = value();
         const n = Number(raw);
@@ -130,6 +148,9 @@ export function parseArgs(argv: readonly string[]): CliOptions {
   if (o.help) return o;
   if (positional.length !== 2) throw new UsageError('expected exactly two arguments: <old> <new>');
   [o.old, o.new] = positional as [string, string];
+  if (o.write && !o.fix) throw new UsageError('--write only works together with --fix');
+  if (o.fix && !o.project) throw new UsageError('--fix needs --project <dir>');
+  if (o.fix && o.watch) throw new UsageError('--fix cannot be combined with --watch');
   if (o.watch) {
     if (!isLocalSpec(o.old) && !isLocalSpec(o.new)) throw new UsageError('--watch needs a local package directory as <old> or <new>');
     if (o.out === null && o.format !== 'text' && o.format !== 'md') throw new UsageError('--watch with --format json, sarif or html needs --out so each run replaces the report');

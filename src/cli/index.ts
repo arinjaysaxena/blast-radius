@@ -7,8 +7,10 @@ import { parseSpec } from '../registry/resolver.js';
 import { watchDirs } from './watch.js';
 import type { WatchFn } from './watch.js';
 import { exceedsThreshold } from '../report/index.js';
+import { applyPlan, planFixes, renderPlan } from '../fix/index.js';
 import { createDiffCache, createResolver, run } from './run.js';
 import type { SpecResolver } from './run.js';
+import type { Report } from '../model/types.js';
 
 export { USAGE, UsageError, parseArgs } from './args.js';
 export type { CliOptions, OutputFormat } from './args.js';
@@ -72,6 +74,11 @@ export async function main(argv: readonly string[], deps: MainDeps & WatchDeps =
     const { report, text } = await run({ ...opts, color }, { resolver, diffCache, warn: (m) => { warn(`warning: ${m}`); } });
     if (opts.out) writeFileSync(opts.out, text);
     else log(text.replace(/\n$/, ''));
+    if (opts.fix && opts.project) {
+      // A machine-readable report on stdout must stay parseable, so the diff goes to the diagnostics stream.
+      const diffOut = !opts.out && (opts.format === 'json' || opts.format === 'sarif' || opts.format === 'html') ? warn : log;
+      fixProject(report, opts, diffOut, warn);
+    }
     return exceedsThreshold(report, opts.failOn) ? 1 : 0;
   };
   try {
@@ -122,4 +129,25 @@ async function watchMode(
     process.removeListener('SIGINT', onSigint);
   }
   return 0;
+}
+
+/** Print (and with `--write` apply) the codemods for the renamed exports in `report`. */
+function fixProject(report: Report, opts: CliOptions, out: (m: string) => void, warn: (m: string) => void): void {
+  const root = opts.project as string;
+  const plan = planFixes(report, root, { minConfidence: opts.fixMinConfidence });
+  for (const s of plan.skipped) warn(`warning: not rewritten: ${s}`);
+  for (const f of plan.files) for (const n of f.notes) warn(`note: ${f.file}: ${n}`);
+  if (plan.files.length === 0) {
+    out('--fix: nothing to rewrite');
+    return;
+  }
+  const edits = plan.files.reduce((n, f) => n + f.edits, 0);
+  if (!opts.write) {
+    out(renderPlan(plan).replace(/\n$/, ''));
+    out(`--fix: ${edits} edit${edits === 1 ? '' : 's'} in ${plan.files.length} file${plan.files.length === 1 ? '' : 's'}; re-run with --write to apply`);
+    return;
+  }
+  const { written, conflicts } = applyPlan(plan, root);
+  for (const c of conflicts) warn(`warning: ${c} changed while planning, left untouched`);
+  out(`--fix: rewrote ${written.length} file${written.length === 1 ? '' : 's'}${written.length ? `: ${written.join(', ')}` : ''}`);
 }

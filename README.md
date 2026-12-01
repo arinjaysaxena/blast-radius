@@ -66,6 +66,9 @@ blast-radius <old> <new> [options]
 | `--no-changelog` | Skip the lookup of release notes (`CHANGELOG.md`, `CHANGES.md`, `HISTORY.md`, …) that mention changed symbols |
 | `--no-cache` | Do not reuse or store the diff of these two versions. Diffs are cached by a hash of both declaration trees, the TypeScript version and the engine version, next to the package cache (`BLAST_RADIUS_CACHE`) |
 | `--watch` | Keep running: analyse once, then re-run whenever a local `<old>`/`<new>` package or the `--project` directory changes (debounced; `node_modules`, `.git` and the `--out` file are ignored). Needs a local package; with `--format json`, `sarif` or `html` it needs `--out`. Ctrl-C stops it |
+| `--fix` | Preview a unified diff that updates your code for renamed exports: the import, every use of the local binding, `ns.old` member access and `export … from` re-exports. Needs `--project`. Nothing is written unless you add `--write`. Renames below the confidence threshold and member renames are listed as skipped. With `--format json`, `sarif` or `html` the diff goes to stderr |
+| `--write` | With `--fix`: apply the rewrite. A file that changed since it was planned is left alone |
+| `--fix-min-confidence n` | Lowest rename confidence (0 to 1) that `--fix` rewrites; default 0.7 |
 | `--max-files n` | Scan at most `n` project files |
 | `--jobs n` | Analyse up to `n` monorepo workspaces in parallel threads (default: spare CPU cores; `1` disables threads) |
 | `-h, --help` | Print usage |
@@ -180,7 +183,7 @@ date-fns 3 dropped default exports and the `esm/` deep paths, which is why that 
 
 ## Roadmap
 
-See [PLAN.md](PLAN.md): codemods (`--fix`), transitive impact through leaked types, watch mode and a docs site.
+See [PLAN.md](PLAN.md): transitive impact through leaked types and a docs site.
 
 ## Development
 

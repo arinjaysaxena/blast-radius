@@ -59,7 +59,7 @@ Rules for v1:
 - [ ] CI green on Node 20 and 22, Ubuntu and Windows
 
 ## Roadmap (after v1, keep working down this list)
-- [ ] `--fix`: codemods for renames and moved APIs (ts-morph based), dry run by default
+- [x] `--fix`: codemods for renamed exports, dry run by default (`--write` applies); built on the TypeScript compiler API
 - [ ] Transitive impact: flag breaking changes in dependencies of dependencies that leak through public types
 - [x] Changelog cross-reference: attach the release-notes paragraph that mentions each changed symbol
 - [x] Watch mode for local package development (`--watch` against a linked package)
