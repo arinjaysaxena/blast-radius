@@ -7,13 +7,14 @@ import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNp
 import type { ResolvedPackage } from '../registry/index.js';
 import { buildReport, renderHtml, renderJson, renderMarkdown, renderSarif, renderText } from '../report/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
-import type { UpgradeResult } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
 import type { LoadedProject } from '../usage/index.js';
-import type { CallSite } from '../model/types.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { OutputFormat } from './args.js';
+import type { UpgradeResult } from '../upgrade/index.js';
+import { analyseWorkspaces } from './workspaces.js';
+import type { Usage } from './workspaces.js';
 
 export interface SpecResolver {
   resolve(spec: string): Promise<ResolvedPackage>;
@@ -78,17 +79,24 @@ export function createResolver(cfg: ResolverConfig = {}): PackageResolver {
 const noticeFor = (p: ResolvedPackage): string | null =>
   p.typesVersion ? `${p.label}: no bundled types, using @types ${p.typesVersion}` : null;
 
-interface Usage {
-  sites: CallSite[];
-  upgrade: UpgradeResult | null;
-}
-
 /**
  * Call sites of `name` in the project plus the semantic upgrade check. The sites are resolved through the type
  * checker against the old version (so the package need not be installed); a project that cannot be loaded, or one
  * with no checker-resolvable usage, falls back to a syntactic scan of import statements.
  */
 function analyseProject(opts: RunOptions, name: string, dirs: { oldDir: string; newDir: string }, warn: (msg: string) => void): Usage {
+  const project = opts.project;
+  if (!project) return { sites: [], upgrade: null };
+  const scan = analyseWorkspaces(project, name, (dir) => analyseDirectory({ ...opts, project: dir }, name, dirs, warn));
+  if (scan) {
+    if (!scan.analysed.length) warn(`no workspace of ${project} depends on ${name}`);
+    return scan.usage;
+  }
+  return analyseDirectory(opts, name, dirs, warn);
+}
+
+/** Analyse one project directory (a plain package or a single workspace). */
+function analyseDirectory(opts: RunOptions, name: string, dirs: { oldDir: string; newDir: string }, warn: (msg: string) => void): Usage {
   const project = opts.project;
   if (!project) return { sites: [], upgrade: null };
   const skipped = new Set<string>();

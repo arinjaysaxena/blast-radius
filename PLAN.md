@@ -65,5 +65,6 @@ Rules for v1:
 - [x] Watch mode for local package development (`--watch` against a linked package)
 - [x] HTML report with a sortable table and inline code (`--format html`)
 - [x] Performance: diff cache keyed by a content hash of both package versions (covers `@types` merges and local paths)
+- [x] Analyse every workspace that depends on the package, with repository-relative paths in the report
 - [ ] Performance: parallel workspaces
 - [ ] Docs site (GitHub Pages) with real upgrade case studies
