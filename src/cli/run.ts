@@ -1,6 +1,6 @@
 // The analysis pipeline shared by the CLI and the GitHub Action.
 import { annotateChanges, readChangelog } from '../changelog/index.js';
-import { diffPackages } from '../diff/index.js';
+import { DiffCache, diffPackagesCached } from '../diff/index.js';
 import { loadPackage } from '../extract/index.js';
 import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
@@ -37,6 +37,8 @@ export interface RunDeps {
   resolver: SpecResolver;
   /** Receives non-fatal notices (skipped files, `@types` fallback). */
   warn?: (message: string) => void;
+  /** Reuses the diff of two package versions already analysed; omit to always recompute. */
+  diffCache?: DiffCache;
 }
 
 export interface RunResult {
@@ -51,6 +53,12 @@ export interface ResolverConfig {
   noTypesFallback?: boolean;
   /** Override the cache directory (defaults to the platform cache location). */
   cacheRoot?: string;
+}
+
+/** The on-disk diff cache next to the package cache, or undefined when caching is disabled. */
+export function createDiffCache(cfg: Pick<ResolverConfig, 'env' | 'cacheRoot'> & { disabled?: boolean } = {}): DiffCache | undefined {
+  if (cfg.disabled) return undefined;
+  return new DiffCache(cfg.cacheRoot ?? defaultCacheRoot(cfg.env ?? process.env));
 }
 
 /** Build the production resolver: `.npmrc`-aware registry client plus the on-disk package cache. */
@@ -110,7 +118,7 @@ function analyseProject(opts: RunOptions, name: string, dirs: { oldDir: string; 
 }
 
 /** Resolve both versions, diff their public APIs, scan the project and render the report. */
-export async function run(opts: RunOptions, { resolver, warn = () => undefined }: RunDeps): Promise<RunResult> {
+export async function run(opts: RunOptions, { resolver, warn = () => undefined, diffCache }: RunDeps): Promise<RunResult> {
   const [a, b] = await Promise.all([resolver.resolve(opts.old), resolver.resolve(opts.new)]);
   for (const p of [a, b]) {
     const notice = noticeFor(p);
@@ -118,7 +126,7 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined }
   }
   const oldPkg = loadPackage(a.dir);
   const newPkg = loadPackage(b.dir);
-  const diffed = diffPackages(oldPkg, newPkg);
+  const diffed = diffPackagesCached(oldPkg, newPkg, diffCache).changes;
   const entries = opts.changelog === false || !oldPkg.version || !newPkg.version
     ? diffed
     : annotateChanges(diffed, readChangelog(b.dir) ?? readChangelog(a.dir), oldPkg.version, newPkg.version).changes;

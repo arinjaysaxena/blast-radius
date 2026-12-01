@@ -1,5 +1,7 @@
 export { diffApi, summarize } from './diff.js';
 export { diffPackages } from './checker.js';
+export { DiffCache, ENGINE_VERSION, diffPackagesCached, fingerprintPackage } from './cache.js';
+export type { CachedDiff } from './cache.js';
 export { VersionPair } from './compat.js';
 export { RULES } from './signature.js';
 export type { RuleId } from './signature.js';

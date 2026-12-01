@@ -23,6 +23,8 @@ export interface CliOptions {
   maxFiles: number | null;
   /** Attach release-note paragraphs from the package changelog to each change. */
   changelog: boolean;
+  /** Do not read or write the cached diff of the two versions. */
+  noCache: boolean;
   help: boolean;
 }
 
@@ -46,6 +48,7 @@ export const USAGE = [
   '  --offline             only use package versions that are already cached',
   '  --no-types-fallback   do not look for @types/<name> when a package ships no types',
   '  --no-changelog        do not look up release notes that mention changed symbols',
+  '  --no-cache            do not reuse or store the diff of these two versions',
   '  --max-files <n>       scan at most n project files',
   '  -h, --help            show this help',
 ].join('\n');
@@ -54,7 +57,7 @@ export const USAGE = [
 export function parseArgs(argv: readonly string[]): CliOptions {
   const o: CliOptions = {
     old: '', new: '', project: null, format: 'text', out: null, sarifPrefix: '',
-    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, changelog: true, help: false,
+    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, changelog: true, noCache: false, help: false,
   };
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -92,6 +95,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       case '--offline': o.offline = true; break;
       case '--no-types-fallback': o.noTypesFallback = true; break;
       case '--no-changelog': o.changelog = false; break;
+      case '--no-cache': o.noCache = true; break;
       case '--max-files': {
         const raw = value();
         const n = Number(raw);

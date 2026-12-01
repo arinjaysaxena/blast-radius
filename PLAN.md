@@ -64,5 +64,6 @@ Rules for v1:
 - [x] Changelog cross-reference: attach the release-notes paragraph that mentions each changed symbol
 - [ ] Watch mode for local package development (`--watch` against a linked package)
 - [x] HTML report with a sortable table and inline code (`--format html`)
-- [ ] Performance: incremental extraction cache keyed by package integrity; parallel workspaces
+- [x] Performance: diff cache keyed by a content hash of both package versions (covers `@types` merges and local paths)
+- [ ] Performance: parallel workspaces
 - [ ] Docs site (GitHub Pages) with real upgrade case studies

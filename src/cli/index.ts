@@ -2,12 +2,12 @@
 import { writeFileSync } from 'node:fs';
 import { UsageError, USAGE, parseArgs } from './args.js';
 import { exceedsThreshold } from '../report/index.js';
-import { createResolver, run } from './run.js';
+import { createDiffCache, createResolver, run } from './run.js';
 import type { SpecResolver } from './run.js';
 
 export { USAGE, UsageError, parseArgs } from './args.js';
 export type { CliOptions, OutputFormat } from './args.js';
-export { createResolver, run } from './run.js';
+export { createDiffCache, createResolver, run } from './run.js';
 export type { ResolverConfig, RunDeps, RunOptions, RunResult, SpecResolver } from './run.js';
 
 export interface MainDeps {
@@ -51,7 +51,7 @@ export async function main(argv: readonly string[], deps: MainDeps = {}): Promis
       deps.resolver ??
       createResolver({ offline: opts.offline, noTypesFallback: opts.noTypesFallback, ...(deps.cwd ? { cwd: deps.cwd } : {}) });
     const color = useColor(opts.color, !opts.out && (deps.isTTY ?? process.stdout.isTTY), deps.env ?? process.env);
-    const { report, text } = await run({ ...opts, color }, { resolver, warn: (m) => { warn(`warning: ${m}`); } });
+    const { report, text } = await run({ ...opts, color }, { resolver, diffCache: deps.resolver ? undefined : createDiffCache({ disabled: opts.noCache, env: deps.env ?? process.env }), warn: (m) => { warn(`warning: ${m}`); } });
     if (opts.out) writeFileSync(opts.out, text);
     else log(text.replace(/\n$/, ''));
     return exceedsThreshold(report, opts.failOn) ? 1 : 0;

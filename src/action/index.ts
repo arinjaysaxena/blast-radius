@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { posix, relative, resolve, sep } from 'node:path';
-import { createResolver, run } from '../cli/run.js';
+import { createDiffCache, createResolver, run } from '../cli/run.js';
 import type { SpecResolver } from '../cli/run.js';
 import { analyseBumps, breakingCount, combinedSarif, gitBaseReader, renderBumps } from './bumps.js';
 import type { BaseReader } from './bumps.js';
@@ -174,18 +174,19 @@ export async function main(env: Env = process.env, deps: ActionDeps = {}): Promi
   try {
     const inputs = readInputs(env);
     const resolver = deps.resolver ?? createResolver({ env });
+    const diffCache = deps.resolver ? undefined : createDiffCache({ env });
     const warn = (m: string): void => { log(`warning: ${m}`); };
     let body: string;
     let breaking: number;
     let sarif: object | null = null;
     let quiet = false;
     if (inputs.old) {
-      const { report, text } = await run({ old: inputs.old, new: inputs.new, project: inputs.project, format: 'md' }, { resolver, warn });
+      const { report, text } = await run({ old: inputs.old, new: inputs.new, project: inputs.project, format: 'md' }, { resolver, diffCache, warn });
       body = commentBody(text);
       breaking = report.summary.breaking;
     } else {
       const readBase = deps.readBase ?? gitBaseReader(inputs.project, baseSha(env));
-      const analysis = await analyseBumps({ project: inputs.project, lockfile: inputs.lockfile, readBase, resolver, includeDev: inputs.includeDev, warn });
+      const analysis = await analyseBumps({ project: inputs.project, lockfile: inputs.lockfile, readBase, resolver, includeDev: inputs.includeDev, warn, ...(diffCache ? { diffCache } : {}) });
       body = commentBody(renderBumps(analysis));
       breaking = breakingCount(analysis);
       sarif = combinedSarif(analysis, sarifPrefix(env, inputs.project));

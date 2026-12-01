@@ -64,6 +64,7 @@ blast-radius <old> <new> [options]
 | `--offline` | Resolve specs from the local cache only |
 | `--no-types-fallback` | Do not look for `@types/<name>` when a package ships no types |
 | `--no-changelog` | Skip the lookup of release notes (`CHANGELOG.md`, `CHANGES.md`, `HISTORY.md`, …) that mention changed symbols |
+| `--no-cache` | Do not reuse or store the diff of these two versions. Diffs are cached by a hash of both declaration trees, the TypeScript version and the engine version, next to the package cache (`BLAST_RADIUS_CACHE`) |
 | `--max-files n` | Scan at most `n` project files |
 | `-h, --help` | Print usage |
 

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { run } from '../cli/run.js';
 import type { SpecResolver } from '../cli/run.js';
+import type { DiffCache } from '../diff/index.js';
 import type { Report } from '../model/types.js';
 import { buildSarif, renderMarkdown } from '../report/index.js';
 import { LOCKFILES, LockfileError, diffLockfiles } from './lockfile.js';
@@ -32,6 +33,8 @@ export interface AnalyseOptions {
   lockfile: string;
   readBase: BaseReader;
   resolver: SpecResolver;
+  /** Reuses package diffs across runs. */
+  diffCache?: DiffCache;
   /** Include devDependencies in the analysis. */
   includeDev: boolean;
   warn: (message: string) => void;
@@ -82,7 +85,7 @@ export async function analyseBumps(opts: AnalyseOptions): Promise<BumpAnalysis> 
     try {
       const { report } = await run(
         { old: `${bump.name}@${bump.from}`, new: `${bump.name}@${bump.to}`, project: opts.project, format: 'json' },
-        { resolver: opts.resolver, warn: opts.warn },
+        { resolver: opts.resolver, warn: opts.warn, ...(opts.diffCache ? { diffCache: opts.diffCache } : {}) },
       );
       results.push({ bump, report });
     } catch (e) {
