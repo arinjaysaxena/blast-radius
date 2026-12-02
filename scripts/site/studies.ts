@@ -1,6 +1,9 @@
 import type { CaseStudy } from './cases.js';
 
-/** Case studies built from the fixtures checked into the repository, so the site needs no network. */
+/**
+ * Case studies. Those without `registry` use fixtures checked into the repository and need no network; the `registry` ones
+ * analyse real npm releases and are built only with `npm run docs:build -- --registry`.
+ */
 export const STUDIES: CaseStudy[] = [
   {
     id: 'kit-major-upgrade',
@@ -49,5 +52,35 @@ Run the same command with \`--format md\` to get the collapsible Markdown the Gi
 - **Paths are relative to the repository root**, so \`packages/app/src/index.ts\` is the same path you see in the pull request and in SARIF annotations.
 - **Only affected workspaces appear.** \`@mono/web\` depends on \`kit\` but calls nothing that changed, so it contributes no findings.
 - **Value changes are caught without a type error.** \`Mode.Slow\` changed from 2 to 3; it still compiles, so only the structural engine reports it, which is exactly the kind of break that tests tend to miss.`,
+  },
+  {
+    id: 'commander-11-to-12',
+    title: 'commander 11 → 12 in a small CLI',
+    registry: true,
+    summary: 'A real upgrade of a popular package: two of its four breaking changes reach this program, one flagged by the structural diff and one proven by the compiler.',
+    old: 'commander@11.1.0',
+    new: 'commander@12.1.0',
+    project: 'test/fixtures/projects/commander-cli',
+    intro: `The exact versions come from the npm registry (\`commander@11.1.0\` and \`commander@12.1.0\`), downloaded, integrity-checked and cached. \`commander-cli\` is a ten-line program that declares a help command and calls \`Option.fullDescription()\`:`,
+    takeaways: `## What to notice
+
+- **Four breaking changes, two that matter here.** The package's public API changed in four places (the CommonJS and ESM entry points each expose \`Command.addHelpCommand\` and \`Option.fullDescription\`), but a program only needs to care about the ones it calls.
+- **A removed member is proven by the compiler.** \`fullDescription\` no longer exists, and type-checking the program against the new version fails with \`TS2551\`, which is what the *confirmed* tag means.
+- **A narrowed overload is reported with its migration hint.** \`addHelpCommand\` still exists but no longer accepts the old argument shapes. The report carries the \`@deprecated\` note from the new declarations ("since v12, instead use helpCommand") because it is the fastest way to the fix.`,
+  },
+  {
+    id: 'chalk-4-to-5',
+    title: 'chalk 4 → 5 and the move to ESM',
+    registry: true,
+    summary: 'Seven breaking changes in a package whose major release rewrote how it is exported: types that became values, a class-like export that disappeared and a removed named type.',
+    old: 'chalk@4.1.2',
+    new: 'chalk@5.3.0',
+    project: 'test/fixtures/projects/chalk-app',
+    intro: `chalk 5 moved to ESM-only and replaced its \`export =\` declaration with named exports. The program under analysis uses the \`Instance\` constructor and the \`Level\` and \`Options\` types from version 4:`,
+    takeaways: `## What to notice
+
+- **Declaration-level breaks are visible without a project.** \`export=\` disappearing, \`ChalkFunction\` and \`Instance\` being removed and \`Chalk\` changing from an interface to a variable all show up in the API summary before any code is considered.
+- **The call-site view is shorter and sharper.** Of the seven breaking changes, the program touches \`Level\` and \`Instance\`; the compiler confirms both with \`TS2614\` and \`TS2339\`. \`Options.level\` becoming read-only is real but harmless here, because the program only sets it in an object literal, so it is correctly not reported against the program.
+- **Findings without a type error are still reported.** The last finding, the \`Level\` annotation on line 5, has no compiler error of its own (the first import error already poisons the type) but is a use of the removed export, so the structural engine reports it.`,
   },
 ];

@@ -69,4 +69,4 @@ Rules for v1:
 - [x] Performance: parallel workspaces (worker threads, `--jobs`)
 - [x] Docs site generator (`npm run docs:build`): README sections, JSON schema and design doc rendered to static HTML, with case-study reports produced by the real CLI from repository fixtures
 - [x] Publish the docs site to GitHub Pages from CI (`.github/workflows/pages.yml`); case studies for `--fix` and pnpm monorepos
-- [ ] Case studies for real npm upgrades (commander 11→12, chalk 4→5) built from the opt-in network cache
+- [x] Case studies for real npm upgrades (commander 11→12, chalk 4→5) built from the opt-in network cache (`npm run docs:build -- --registry`, used by the Pages workflow)

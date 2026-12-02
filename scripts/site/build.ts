@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import type { PackageResolver } from '../../src/registry/index.js';
 import { USAGE } from '../../src/cli/index.js';
 import { type CaseResult, type CaseStudy, runCase } from './cases.js';
 import { type NavItem, layout } from './layout.js';
@@ -14,6 +15,10 @@ export interface SiteOptions {
   /** Output directory, created as needed. */
   outDir: string;
   studies: CaseStudy[];
+  /** Build the case studies that fetch real packages from the npm registry; without it they are left out. */
+  registry?: boolean;
+  /** Resolver for the registry case studies (defaults to the registry client and its cache). */
+  resolver?: PackageResolver;
 }
 
 export interface SiteResult {
@@ -68,7 +73,7 @@ function caseIndexBody(cases: CaseResult[]): string {
     .map((r) => `<li><strong><a href="${escapeHtml(r.study.id)}.html">${escapeHtml(r.study.title)}</a></strong>${renderMarkdown(r.study.summary)}</li>`)
     .join('\n');
   const intro = renderMarkdown(
-    'Every report on these pages is produced by the real CLI when the site is built, against the packages and projects checked into the repository. Nothing here is typed in by hand.',
+    'Every report on these pages is produced by the real CLI when the site is built. Nothing here is typed in by hand: the reports run against packages and projects checked into the repository, or against the exact versions published on npm where a study says so.',
   );
   return `<h1>Case studies</h1>\n${intro}<ul class="cards">\n${items}\n</ul>`;
 }
@@ -100,7 +105,10 @@ export async function buildSite(opts: SiteOptions): Promise<SiteResult> {
   page('design.html', 'Design', readFileSync(join(opts.root, 'docs/DESIGN.md'), 'utf8'));
 
   const cases: CaseResult[] = [];
-  for (const study of opts.studies) cases.push(await runCase(study, opts.root));
+  for (const study of opts.studies) {
+    if (study.registry && !opts.registry) continue;
+    cases.push(await runCase(study, opts.root, study.registry ? opts.resolver : undefined));
+  }
   for (const r of cases) page(`case-studies/${r.study.id}.html`, r.study.title, caseBody(r));
   write('case-studies/index.html', layout({ title: 'Case studies', path: 'case-studies/index.html', body: caseIndexBody(cases) }, NAV, SITE_NAME));
   write('.nojekyll', '');

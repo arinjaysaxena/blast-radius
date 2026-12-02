@@ -62,7 +62,7 @@ describe('buildSite', () => {
       'json-schema.html',
       'usage.html',
     ]);
-    expect(cases).toHaveLength(STUDIES.length);
+    expect(cases).toHaveLength(STUDIES.filter((s) => !s.registry).length);
     const html = readFileSync(join(outDir, 'case-studies/kit-major-upgrade.html'), 'utf8');
     expect(html).toContain('kit 1.0.0 → 2.0.0');
     expect(html).toContain('renamed to &quot;fetchUsers&quot;');
