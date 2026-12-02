@@ -7,7 +7,7 @@ export { renderMarkdown } from './markdown.js';
 export { mergeFindings } from './merge.js';
 export { codeFrame, renderText } from './text.js';
 export type { TextOptions } from './text.js';
-export { exceedsThreshold } from './exit.js';
+export { breakingTotal, exceedsThreshold, transitiveBreaking } from './exit.js';
 export type { FailLevel } from './exit.js';
 export { buildSarif, renderSarif } from './sarif.js';
 export type { SarifOptions } from './sarif.js';

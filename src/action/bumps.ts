@@ -6,7 +6,7 @@ import { run } from '../cli/run.js';
 import type { SpecResolver } from '../cli/run.js';
 import type { DiffCache } from '../diff/index.js';
 import type { Report } from '../model/types.js';
-import { buildSarif, renderMarkdown } from '../report/index.js';
+import { breakingTotal, buildSarif, renderMarkdown, transitiveBreaking } from '../report/index.js';
 import { LOCKFILES, LockfileError, diffLockfiles } from './lockfile.js';
 import type { Bump, LockfileKind, Manifest } from './lockfile.js';
 
@@ -99,10 +99,12 @@ const code = (s: string): string => `\`${s.replace(/`/g, "'")}\``;
 
 function verdict(r: BumpResult): string {
   if (r.error !== undefined) return 'not analysed';
-  const s = r.report?.summary;
-  if (!s || !s.total) return 'no API changes';
-  if (s.breaking) return `${s.breaking} breaking`;
-  return 'compatible';
+  const report = r.report;
+  if (!report) return 'no API changes';
+  const viaDeps = transitiveBreaking(report);
+  const breaking = breakingTotal(report);
+  if (breaking) return viaDeps ? `${breaking} breaking (${viaDeps} via dependencies)` : `${breaking} breaking`;
+  return report.summary.total ? 'compatible' : 'no API changes';
 }
 
 /** One sticky-comment body covering every bump: a summary table plus a collapsible section per package. */
@@ -112,7 +114,7 @@ export function renderBumps(analysis: BumpAnalysis): string {
     out.push('No direct dependency versions changed in this pull request.');
     return `${out.join('\n')}\n`;
   }
-  const breaking = analysis.results.filter((r) => (r.report?.summary.breaking ?? 0) > 0).length;
+  const breaking = analysis.results.filter((r) => r.report && breakingTotal(r.report) > 0).length;
   out.push(`${analysis.results.length} dependency ${analysis.results.length === 1 ? 'bump' : 'bumps'} analysed${analysis.lockfile ? ` from ${code(analysis.lockfile)}` : ''}; ${breaking} with breaking changes.`, '');
   out.push('| Package | Change | Verdict | Affected call sites |', '| --- | --- | --- | --- |');
   for (const r of analysis.results) {
@@ -120,7 +122,7 @@ export function renderBumps(analysis: BumpAnalysis): string {
     out.push(`| ${code(r.bump.name)}${r.bump.dev ? ' (dev)' : ''} | ${code(r.bump.from)} → ${code(r.bump.to)} | ${verdict(r)} | ${sites} |`);
   }
   for (const r of analysis.results) {
-    const open = (r.report?.summary.breaking ?? 0) > 0 ? ' open' : '';
+    const open = r.report && breakingTotal(r.report) > 0 ? ' open' : '';
     out.push('', `<details${open}>`, `<summary>${code(r.bump.name)} ${r.bump.from} → ${r.bump.to}: ${verdict(r)}</summary>`, '');
     if (r.error !== undefined) out.push(`Could not analyse this bump: ${r.error}`);
     else if (r.report) out.push(renderMarkdown(r.report).replace(/^## /m, '### ').trimEnd());
@@ -129,9 +131,9 @@ export function renderBumps(analysis: BumpAnalysis): string {
   return `${out.join('\n')}\n`;
 }
 
-/** Total breaking findings across all analysed bumps. */
+/** Total breaking changes across all analysed bumps, including those that arrive through a dependency's types. */
 export function breakingCount(analysis: BumpAnalysis): number {
-  return analysis.results.reduce((n, r) => n + (r.report?.summary.breaking ?? 0), 0);
+  return analysis.results.reduce((n, r) => n + (r.report ? breakingTotal(r.report) : 0), 0);
 }
 
 /** One SARIF document with a run per bumped package, each in its own code-scanning category. */

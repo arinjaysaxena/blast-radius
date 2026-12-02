@@ -10,3 +10,13 @@ export function exceedsThreshold(report: Report, level: FailLevel): boolean {
   if (level === 'breaking') return breaking;
   return breaking || report.findings.length > 0 || report.changes.some((c) => c.deprecated !== undefined);
 }
+
+/** Breaking changes of dependencies' types that reach users through the package. */
+export function transitiveBreaking(report: Report): number {
+  return (report.transitive ?? []).reduce((n, t) => n + t.breaking.length, 0);
+}
+
+/** The package's own breaking API changes plus those that arrive through a dependency's types. */
+export function breakingTotal(report: Report): number {
+  return report.summary.breaking + transitiveBreaking(report);
+}

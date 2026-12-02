@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { posix, relative, resolve, sep } from 'node:path';
 import { createDiffCache, createResolver, run } from '../cli/run.js';
 import type { SpecResolver } from '../cli/run.js';
+import { breakingTotal } from '../report/index.js';
 import { analyseBumps, breakingCount, combinedSarif, gitBaseReader, renderBumps } from './bumps.js';
 import type { BaseReader } from './bumps.js';
 
@@ -183,7 +184,7 @@ export async function main(env: Env = process.env, deps: ActionDeps = {}): Promi
     if (inputs.old) {
       const { report, text } = await run({ old: inputs.old, new: inputs.new, project: inputs.project, format: 'md' }, { resolver, diffCache, warn });
       body = commentBody(text);
-      breaking = report.summary.breaking;
+      breaking = breakingTotal(report);
     } else {
       const readBase = deps.readBase ?? gitBaseReader(inputs.project, baseSha(env));
       const analysis = await analyseBumps({ project: inputs.project, lockfile: inputs.lockfile, readBase, resolver, includeDev: inputs.includeDev, warn, ...(diffCache ? { diffCache } : {}) });

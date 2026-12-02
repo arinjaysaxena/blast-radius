@@ -3,10 +3,12 @@ import { main } from '../src/cli/index.js';
 import { parseArgs } from '../src/cli/args.js';
 import { loadPackage } from '../src/extract/index.js';
 import type { LoadedPackage } from '../src/extract/index.js';
-import type { ApiChange } from '../src/model/types.js';
+import { breakingCount, renderBumps } from '../src/action/bumps.js';
+import { main as actionMain } from '../src/action/index.js';
+import type { ApiChange, Report } from '../src/model/types.js';
 import { exceedsThreshold } from '../src/report/exit.js';
 import { analyseTransitive, findLeakedDependencies, isLeaked, splitSpecifier, symbolKey } from '../src/transitive/index.js';
-import { mapResolver, pkgDir } from './cli-fixtures.js';
+import { mapResolver, pkgDir, project } from './cli-fixtures.js';
 import { tmpDir, writeTree } from './helpers.js';
 
 /** An in-memory package with an `index.d.ts` plus optional extra declaration files. */
@@ -213,5 +215,39 @@ describe('--no-transitive flag', () => {
   it('is parsed', () => {
     expect(parseArgs(['a', 'b']).transitive).toBe(true);
     expect(parseArgs(['a', 'b', '--no-transitive']).transitive).toBe(false);
+  });
+});
+
+describe('GitHub Action with transitive impacts', () => {
+  const emptySummary = { total: 0, breaking: 0, added: 0, removed: 0, renamed: 0, changed: 0, impactedSymbols: 0, callSites: 0, findings: 0, confirmed: 0 };
+  const breakingChange: ApiChange = { name: 'Schema.parse', change: 'changed', breaking: true, kind: 'interface', reasons: ['parameter added'] };
+  const report = (over: Partial<Report>): Report => ({
+    schemaVersion: 1, package: 'lib', from: '1.0.0', to: '2.0.0', scanned: true, summary: emptySummary,
+    changes: [], impacted: [], untouched: [], findings: [], semantic: null, ...over,
+  });
+  const leaked = report({ transitive: [{ dependency: 'dep', fromRange: '^3', toRange: '^4', from: '3.1.0', to: '4.0.0', via: ['index.d.ts'], symbols: ['Schema'], breaking: [breakingChange, breakingChange] }] });
+  const bump = (name: string) => ({ name, from: '1.0.0', to: '2.0.0', dev: false });
+
+  it('counts leaked breaks in the verdict, the open section and the failure count', () => {
+    const analysis = { lockfile: 'package-lock.json', results: [{ bump: bump('lib'), report: leaked }, { bump: bump('calm'), report: report({}) }] };
+    expect(breakingCount(analysis)).toBe(2);
+    const md = renderBumps(analysis);
+    expect(md).toContain('1 with breaking changes');
+    expect(md).toContain('| 2 breaking (2 via dependencies) |');
+    expect(md).toContain('<details open>');
+    expect(md).toContain('| no API changes |');
+    expect(md).toContain('Breaking changes in dependencies exposed by its types');
+  });
+
+  it('fails the single-package run for a leaked break even with no API change of its own', async () => {
+    const resolver = mapResolver({
+      old: lib('1.0.0', '^3.0.0'), new: lib('2.0.0', '^4.0.0'),
+      'dep@^3.0.0': { dir: dep('3.1.0', DEP_V3), label: 'x', name: 'dep', version: '3.1.0', source: 'local' },
+      'dep@^4.0.0': { dir: dep('4.0.0', DEP_V4), label: 'y', name: 'dep', version: '4.0.0', source: 'local' },
+    });
+    const lines: string[] = [];
+    const code = await actionMain({ INPUT_OLD: 'old', INPUT_NEW: 'new', INPUT_PROJECT: project(), INPUT_FAIL_ON_BREAKING: 'true', INPUT_DRY_RUN: 'true' }, { resolver, log: (m) => lines.push(m) });
+    expect(lines.join('\n')).toContain('Breaking changes in dependencies exposed by its types');
+    expect(code).toBe(1);
   });
 });
