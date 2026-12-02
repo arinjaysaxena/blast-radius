@@ -1,6 +1,7 @@
 // Self-contained HTML report: one file, no network, sortable change table and inline code frames for findings.
 import type { Finding, Report } from '../model/types.js';
 import { noteSource, notedChanges } from './notes.js';
+import { transitiveTitle, transitiveVia, transitiveView } from './transitive.js';
 
 export interface HtmlOptions {
   /** Source text of a project file (path as in the report); enables inline code frames. */
@@ -90,6 +91,16 @@ export function renderHtml(report: Report, opts: HtmlOptions = {}): string {
     body.push('<h2>Findings in your code</h2>', ...report.findings.map((f) => findingHtml(f, opts)));
   } else if (report.scanned) {
     body.push('<h2>Findings in your code</h2>', '<p class="ok">None of your call sites use a changed API.</p>');
+  }
+  const views = transitiveView(report);
+  if (views.length) {
+    body.push('<h2>Breaking changes in dependencies exposed by its types</h2>');
+    for (const { impact, shown, hidden } of views) {
+      body.push(`<div class="finding"><div><span class="bad">✖</span> <code>${escapeHtml(transitiveTitle(impact))}</code></div><div class="muted">${escapeHtml(transitiveVia(impact))}</div><ul>`);
+      for (const c of shown) body.push(`<li><code>${escapeHtml(c.name)}</code> ${escapeHtml(c.reasons[0] ?? c.change)}</li>`);
+      if (hidden) body.push(`<li class="muted">… and ${hidden} more</li>`);
+      body.push('</ul></div>');
+    }
   }
   const { shown: noted, hidden } = notedChanges(report);
   if (noted.length) {

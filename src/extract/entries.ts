@@ -13,6 +13,9 @@ export interface PackageJson {
   typings?: string;
   exports?: unknown;
   typesVersions?: Record<string, Record<string, string[]>>;
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
 }
 
 /** One module of the package: a subpath export (`.`, `./sub`) and the declaration file behind it. */

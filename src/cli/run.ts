@@ -6,6 +6,7 @@ import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
 import { buildReport, renderHtml, renderJson, renderMarkdown, renderSarif, renderText } from '../report/index.js';
+import { analyseTransitive } from '../transitive/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
 import type { LoadedProject } from '../usage/index.js';
@@ -36,6 +37,8 @@ export interface RunOptions {
   sarifPrefix?: string;
   /** Workspaces of a monorepo analysed at once, each in its own thread (default: one per spare CPU core). */
   jobs?: number | null;
+  /** Compare dependencies whose types the package exposes (default true). */
+  transitive?: boolean;
 }
 
 export interface RunDeps {
@@ -161,6 +164,7 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined, 
   const entries = opts.changelog === false || !oldPkg.version || !newPkg.version
     ? diffed
     : annotateChanges(diffed, readChangelog(b.dir) ?? readChangelog(a.dir), oldPkg.version, newPkg.version).changes;
+  const transitive = opts.transitive === false ? [] : await analyseTransitive(oldPkg, newPkg, { resolver, diffCache, warn });
   const name = newPkg.name ?? oldPkg.name;
   const { sites, upgrade } = opts.project && name ? await analyseProject(opts, name, { oldDir: a.dir, newDir: b.dir }, warn, workerScript === undefined ? findWorkerScript(import.meta.url) : workerScript) : { sites: [], upgrade: null };
   const report = buildReport(entries, sites, {
@@ -169,6 +173,7 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined, 
     newLabel: newPkg.version ?? b.label,
     scanned: Boolean(opts.project),
     upgrade,
+    transitive,
   });
   return { report, text: render(report, opts) };
 }

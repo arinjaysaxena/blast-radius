@@ -197,6 +197,26 @@ export interface ReportSummary extends DiffSummary {
   confirmed: number;
 }
 
+/**
+ * Breaking changes in a dependency of the analysed package whose types the package exposes. Users never import the
+ * dependency themselves, but its types reach their code through the package's public declarations.
+ */
+export interface TransitiveImpact {
+  dependency: string;
+  /** Declared range in the old and new version of the analysed package. */
+  fromRange: string;
+  toRange: string;
+  /** Versions the two ranges resolve to. */
+  from: string;
+  to: string;
+  /** Declaration files of the analysed package (relative paths) that import the dependency. */
+  via: string[];
+  /** Symbols those files import from the dependency; `*` means a whole module. */
+  symbols: string[];
+  /** Breaking changes of the dependency among those symbols. */
+  breaking: ApiChange[];
+}
+
 /** The complete, serialisable result of one analysis. */
 export interface Report {
   /** Version of the JSON layout (`docs/json-schema.md`); fields are only added within a version. */
@@ -211,4 +231,6 @@ export interface Report {
   untouched: string[];
   findings: Finding[];
   semantic: SemanticRun | null;
+  /** Breaking changes that reach users through a dependency's types; absent when none were analysed or found. */
+  transitive?: TransitiveImpact[];
 }

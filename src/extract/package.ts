@@ -48,6 +48,8 @@ export interface LoadedPackage {
   /** Files keyed by absolute-style path (`/dist/index.d.ts`), relative to the package root. */
   files: Record<string, string>;
   entries: ResolvedEntry[];
+  /** Runtime dependency ranges a consumer installs: `dependencies`, `peerDependencies` and `optionalDependencies`. */
+  dependencies?: Record<string, string>;
 }
 
 /** Read the package in `dir` and resolve its entry points without extracting anything. */
@@ -68,7 +70,7 @@ export function loadPackage(dir: string): LoadedPackage {
   if (!entries.length) {
     throw new Error(`Could not find type declarations for ${pkg.name ?? root}. Set "types" in package.json or ship an index.d.ts.`);
   }
-  return { name: pkg.name ?? null, version: pkg.version ?? null, files, entries };
+  return { name: pkg.name ?? null, version: pkg.version ?? null, files, entries, dependencies: runtimeDependencies(pkg) };
 }
 
 /** Extract the public API of every module of the package in `dir`. */
@@ -79,4 +81,14 @@ export function extractPackage(dir: string): PackageApi {
   const rootModule = modules.find((m) => m.subpath === '.') ?? modules[0];
   if (!rootModule) throw new Error('unreachable: entries is non-empty');
   return { name, version, entry: rootModule.entry, api: rootModule.api, modules };
+}
+
+function runtimeDependencies(pkg: PackageJson): Record<string, string> {
+  const out: Record<string, string> = {};
+  // Later fields win only when earlier ones are absent: `dependencies` is the authoritative range.
+  for (const field of [pkg.optionalDependencies, pkg.peerDependencies, pkg.dependencies]) {
+    if (!field || typeof field !== 'object') continue;
+    for (const [name, range] of Object.entries(field)) if (typeof range === 'string') out[name] = range;
+  }
+  return out;
 }

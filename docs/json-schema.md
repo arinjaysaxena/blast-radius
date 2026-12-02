@@ -16,6 +16,22 @@
 | `untouched` | string[] | Changed symbols the project does not use |
 | `findings` | `Finding[]` | One entry per place in your code the upgrade affects, sorted by file, line, column |
 | `semantic` | `{ filesChecked, unrelated }` \| null | How the type-check ran; `null` when it did not |
+| `transitive` | `TransitiveImpact[]` | Optional, present only when non-empty: breaking changes in dependencies whose types the package exposes (see below) |
+
+### `transitive`
+
+Present only when at least one dependency of the analysed package both changed its declared range between the two versions and leaks breaking changes through the package's public types. Each entry:
+
+| Field | Meaning |
+| --- | --- |
+| `dependency` | Name of the dependency |
+| `fromRange`, `toRange` | Range declared in `dependencies`, `peerDependencies` or `optionalDependencies` of the old and new version |
+| `from`, `to` | Versions the two ranges resolve to |
+| `via` | Declaration files of the analysed package that import the dependency |
+| `symbols` | Names imported from the dependency (`*` for a namespace, star or bare `import()` reference; `./sub#Name` for a subpath export) |
+| `breaking` | The dependency's breaking `ApiChange`s among those symbols |
+
+The check is conservative about what it reads: only declarations reachable from the package's entry files count, and an imported symbol is assumed to be exposed even when it appears only in an internal type. These entries count as breaking for `--fail-on breaking`.
 
 ### `summary`
 

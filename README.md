@@ -63,6 +63,7 @@ blast-radius <old> <new> [options]
 | `--color`, `--no-color` | Force or disable ANSI colour (default: on for terminals; honours `NO_COLOR`) |
 | `--offline` | Resolve specs from the local cache only |
 | `--no-types-fallback` | Do not look for `@types/<name>` when a package ships no types |
+| `--no-transitive` | Skip the comparison of dependencies whose types the package exposes to its users |
 | `--no-changelog` | Skip the lookup of release notes (`CHANGELOG.md`, `CHANGES.md`, `HISTORY.md`, …) that mention changed symbols |
 | `--no-cache` | Do not reuse or store the diff of these two versions. Diffs are cached by a hash of both declaration trees, the TypeScript version and the engine version, next to the package cache (`BLAST_RADIUS_CACHE`) |
 | `--watch` | Keep running: analyse once, then re-run whenever a local `<old>`/`<new>` package or the `--project` directory changes (debounced; `node_modules`, `.git` and the `--out` file are ignored). Needs a local package; with `--format json`, `sarif` or `html` it needs `--out`. Ctrl-C stops it |
@@ -165,6 +166,7 @@ Inputs: `old`, `new`, `project` (default `.`), `lockfile` (detected when empty),
 3. **Diff.** Both versions are loaded into one `ts.Program` under synthetic roots and compared with the checker: parameters, return types, members, enums, overloads, type-parameter constraints, variance-aware. Removed and added symbols are paired into renames with a confidence score, and `@deprecated` tags are reported without being counted as breaking. The full rule table is in [docs/DESIGN.md](docs/DESIGN.md).
 4. **Map.** Your `tsconfig.json` (paths, project references, npm/pnpm/yarn workspaces; `allowJs` for JavaScript projects) is loaded and every use of the package is resolved through the checker back to the exported symbol, including destructuring, namespace imports and method chains.
 5. **Upgrade check.** A custom compiler host resolves the package to the cached new version while everything else resolves normally. Diagnostics that appear only with the new version, on lines that touch the package, become semantic findings and are merged with the structural ones.
+6. **Transitive impact.** Dependencies imported by the package's public declarations leak their types to your code. When such a dependency's declared range changed between the two versions, both ranges are resolved, diffed, and the breaking changes among the symbols the package imports are reported, even if the package's own API did not change.
 
 ## Benchmarks
 

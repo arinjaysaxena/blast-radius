@@ -1,6 +1,7 @@
 // Markdown renderer, suitable for a PR comment.
 import type { ApiChange, Finding, ImpactedSymbol, Report } from '../model/types.js';
 import { noteSource, notedChanges } from './notes.js';
+import { transitiveTitle, transitiveVia, transitiveView } from './transitive.js';
 
 const MAX_SITES = 10;
 const MAX_FINDINGS = 25;
@@ -25,12 +26,25 @@ function findingLines(f: Finding): string[] {
 
 const plural = (n: number, one: string, many = `${one}s`): string => (n === 1 ? one : many);
 
+function transitiveLines(report: Report): string[] {
+  const views = transitiveView(report);
+  if (!views.length) return [];
+  const out = ['', '### Breaking changes in dependencies exposed by its types'];
+  for (const { impact, shown, hidden } of views) {
+    out.push('', `#### ${code(transitiveTitle(impact))}`, `_${transitiveVia(impact)}_`, '');
+    for (const c of shown) out.push(`- ✖ ${code(c.name)} ${c.reasons[0] ? `— ${c.reasons[0]}` : c.change}`);
+    if (hidden) out.push(`- … and ${hidden} more`);
+  }
+  return out;
+}
+
 export function renderMarkdown(report: Report): string {
   const s = report.summary;
   const out: string[] = [];
   out.push(`## Blast radius: ${report.package ? `${code(report.package)} ` : ''}${code(report.from)} → ${code(report.to)}`, '');
   if (!s.total) {
     out.push('No public API changes detected.');
+    out.push(...transitiveLines(report));
     return `${out.join('\n')}\n`;
   }
   out.push(`${s.total} API ${plural(s.total, 'change')}: ${s.breaking} breaking, ${s.added} added, ${s.removed} removed, ${s.renamed} renamed, ${s.changed} changed.`);
@@ -53,6 +67,7 @@ export function renderMarkdown(report: Report): string {
       if (i.sites.length > MAX_SITES) out.push(`- … and ${i.sites.length - MAX_SITES} more`);
     }
   }
+  out.push(...transitiveLines(report));
   const { shown: noted, hidden } = notedChanges(report);
   if (noted.length) {
     out.push('', '### Release notes', '');

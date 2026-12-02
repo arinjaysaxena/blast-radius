@@ -1,6 +1,6 @@
 // Combine diff entries and call sites into one report object.
 import { summarize } from '../diff/diff.js';
-import type { ApiChange, CallSite, Report } from '../model/types.js';
+import type { ApiChange, CallSite, Report, TransitiveImpact } from '../model/types.js';
 import type { UpgradeResult } from '../upgrade/delta.js';
 import { mapChangesToSites } from '../usage/map.js';
 import { mergeFindings } from './merge.js';
@@ -12,6 +12,8 @@ export interface ReportMeta {
   scanned?: boolean;
   /** Result of the semantic engine; omit when it did not run. */
   upgrade?: Pick<UpgradeResult, 'findings' | 'filesChecked' | 'unrelated'> | null;
+  /** Breaking changes in dependencies whose types the package exposes. */
+  transitive?: TransitiveImpact[];
 }
 
 /** `sites` may be empty when no project was scanned. */
@@ -38,5 +40,6 @@ export function buildReport(entries: ApiChange[], sites: CallSite[], meta: Repor
     untouched: mapped.untouched.map((e) => e.name),
     findings,
     semantic: meta.upgrade ? { filesChecked: meta.upgrade.filesChecked, unrelated: meta.upgrade.unrelated } : null,
+    ...(meta.transitive?.length ? { transitive: meta.transitive } : {}),
   };
 }

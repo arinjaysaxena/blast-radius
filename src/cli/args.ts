@@ -26,6 +26,8 @@ export interface CliOptions {
   jobs: number | null;
   /** Attach release-note paragraphs from the package changelog to each change. */
   changelog: boolean;
+  /** Compare dependencies whose types the package exposes to its users. */
+  transitive: boolean;
   /** Do not read or write the cached diff of the two versions. */
   noCache: boolean;
   /** Re-run whenever a local package or the project changes. */
@@ -59,6 +61,7 @@ export const USAGE = [
   '  --offline             only use package versions that are already cached',
   '  --no-types-fallback   do not look for @types/<name> when a package ships no types',
   '  --no-changelog        do not look up release notes that mention changed symbols',
+  '  --no-transitive       do not compare dependencies whose types the package exposes to its users',
   '  --no-cache            do not reuse or store the diff of these two versions',
   '  --watch               re-run when a local package or the --project directory changes (needs a local <old> or <new>)',
   '  --fix                 preview a diff that updates your code for renamed exports (needs --project)',
@@ -75,7 +78,7 @@ const isLocalSpec = (spec: string): boolean => parseSpec(spec)?.kind === 'path';
 export function parseArgs(argv: readonly string[]): CliOptions {
   const o: CliOptions = {
     old: '', new: '', project: null, format: 'text', out: null, sarifPrefix: '',
-    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, jobs: null, changelog: true, noCache: false, watch: false, fix: false, write: false, fixMinConfidence: 0.7, help: false,
+    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, jobs: null, changelog: true, transitive: true, noCache: false, watch: false, fix: false, write: false, fixMinConfidence: 0.7, help: false,
   };
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -113,6 +116,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       case '--offline': o.offline = true; break;
       case '--no-types-fallback': o.noTypesFallback = true; break;
       case '--no-changelog': o.changelog = false; break;
+      case '--no-transitive': o.transitive = false; break;
       case '--no-cache': o.noCache = true; break;
       case '--watch': o.watch = true; break;
       case '--fix': o.fix = true; break;

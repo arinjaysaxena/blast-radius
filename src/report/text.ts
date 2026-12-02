@@ -1,6 +1,7 @@
 // Terminal renderer: findings grouped by severity with code frames, optional ANSI colour and a one-line summary.
 import type { Finding, Report } from '../model/types.js';
 import { noteSource, notedChanges } from './notes.js';
+import { transitiveTitle, transitiveVia, transitiveView } from './transitive.js';
 
 export interface TextOptions {
   /** Emit ANSI colour codes. */
@@ -78,6 +79,19 @@ function details(f: Finding): string[] {
   return out.filter(Boolean);
 }
 
+/** Breaking changes in dependencies whose types the package exposes. */
+function transitiveSection(report: Report, paint: Paint): string[] {
+  const views = transitiveView(report);
+  if (!views.length) return [];
+  const out = [paint('bold', 'Breaking changes in dependencies exposed by its types')];
+  for (const { impact, shown, hidden } of views) {
+    out.push(`  ${paint('red', '✖')} ${transitiveTitle(impact)}`, `    ${paint('dim', transitiveVia(impact))}`);
+    for (const c of shown) out.push(`    ${paint('red', '✖')} ${c.name}  ${paint('red', 'BREAKING')}  ${c.reasons[0] ?? c.change}`);
+    if (hidden) out.push(`    … and ${hidden} more`);
+  }
+  return out;
+}
+
 export function renderText(report: Report, opts: TextOptions = {}): string {
   const paint = painter(opts.color ?? false);
   const s = report.summary;
@@ -88,8 +102,10 @@ export function renderText(report: Report, opts: TextOptions = {}): string {
   if (report.scanned) stats.push(`${s.callSites} affected ${plural(s.callSites, 'call site')}`);
   out.push(`${paint('bold', `${name} ${report.from} → ${report.to}`)}   ${stats.join(' · ')}`, '');
 
+  const transitive = transitiveSection(report, paint);
   if (!s.total) {
     out.push(paint('green', 'No public API changes detected.'));
+    if (transitive.length) out.push('', ...transitive);
     return `${out.join('\n')}\n`;
   }
   const shown = report.findings.slice(0, max);
@@ -111,6 +127,7 @@ export function renderText(report: Report, opts: TextOptions = {}): string {
     if (breaking.length > max) out.push(`… and ${breaking.length - max} more`);
     out.push('', paint('dim', 'Pass --project <dir> to see which of your call sites are affected.'));
   }
+  if (transitive.length) out.push('', ...transitive);
   const { shown: noted, hidden } = notedChanges(report);
   if (noted.length) {
     out.push('', paint('bold', 'Release notes that mention changed APIs'));
