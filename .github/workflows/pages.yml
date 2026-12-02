@@ -27,13 +27,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run docs:build
+      - run: npm run docs:build -- --registry
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site-dist
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    # Publishing needs Pages enabled in the repository settings (Source: GitHub Actions); until then the build still verifies the site.
+    continue-on-error: true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
