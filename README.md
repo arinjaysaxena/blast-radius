@@ -185,7 +185,7 @@ date-fns 3 dropped default exports and the `esm/` deep paths, which is why that 
 
 ## Roadmap
 
-See [PLAN.md](PLAN.md): transitive impact through leaked types and a docs site.
+See [PLAN.md](PLAN.md): the docs site is built by `npm run docs:build` and published to GitHub Pages from CI.
 
 ## Development
 

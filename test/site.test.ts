@@ -54,6 +54,8 @@ describe('buildSite', () => {
       'action.html',
       'case-studies/index.html',
       'case-studies/kit-major-upgrade.html',
+      'case-studies/monorepo-workspaces.html',
+      'case-studies/preview-the-codemod.html',
       'design.html',
       'how-it-works.html',
       'index.html',
@@ -65,6 +67,13 @@ describe('buildSite', () => {
     expect(html).toContain('kit 1.0.0 → 2.0.0');
     expect(html).toContain('renamed to &quot;fetchUsers&quot;');
     expect(html).not.toContain('\u001b['); // no ANSI colour in the published reports
+    const fix = readFileSync(join(outDir, 'case-studies/preview-the-codemod.html'), 'utf8');
+    expect(fix).toContain('--project test/fixtures/projects/ts-app --fix');
+    expect(fix).toContain('+import { Store, fetchUsers, fine');
+    expect(fix).toContain('--fix: 2 edits in 1 file; re-run with --write to apply');
+    const mono = readFileSync(join(outDir, 'case-studies/monorepo-workspaces.html'), 'utf8');
+    expect(mono).toContain('packages/app/src/index.ts:1:10');
+    expect(mono).not.toContain('packages/web/src');
     expect(readFileSync(join(outDir, 'usage.html'), 'utf8')).toContain('usage: blast-radius &lt;old&gt; &lt;new&gt; [options]');
   });
 
