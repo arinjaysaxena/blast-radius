@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsup",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
-    "bench": "esbuild scripts/bench.ts --bundle --platform=node --format=esm --packages=external --outfile=.bench/bench.mjs --log-level=warning && node .bench/bench.mjs"
+    "bench": "esbuild scripts/bench.ts --bundle --platform=node --format=esm --packages=external --outfile=.bench/bench.mjs --log-level=warning && node .bench/bench.mjs",
+    "docs:build": "esbuild scripts/build-site.ts --bundle --platform=node --format=esm --packages=external --outfile=.bench/build-site.mjs --log-level=warning && node .bench/build-site.mjs"
   },
   "license": "MIT",
   "devDependencies": {
@@ -26,6 +27,7 @@
     "ajv-draft-04": "^1.0.0",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
+    "marked": "^14.1.4",
     "tsup": "^9.0.0",
     "typescript": "5.6",
     "typescript-eslint": "^8.74.0",

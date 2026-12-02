@@ -3,3 +3,4 @@ reports/
 *.log
 /dist/
 .bench/
+/site-dist/

@@ -67,4 +67,5 @@ Rules for v1:
 - [x] Performance: diff cache keyed by a content hash of both package versions (covers `@types` merges and local paths)
 - [x] Analyse every workspace that depends on the package, with repository-relative paths in the report
 - [x] Performance: parallel workspaces (worker threads, `--jobs`)
-- [ ] Docs site (GitHub Pages) with real upgrade case studies
+- [x] Docs site generator (`npm run docs:build`): README sections, JSON schema and design doc rendered to static HTML, with case-study reports produced by the real CLI from repository fixtures
+- [ ] Publish the docs site to GitHub Pages from CI and add case studies for real npm upgrades

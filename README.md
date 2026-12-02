@@ -197,6 +197,7 @@ npm run typecheck
 npm run build
 npm run test:e2e    # opt-in, needs network: zod, commander, uuid, date-fns, @types/node, chalk
 npm run bench       # opt-in, needs network: timings table above
+npm run docs:build  # static docs site into site-dist/ (README, docs, case studies run through the CLI)
 ```
 
 ## License

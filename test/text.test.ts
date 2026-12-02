@@ -38,6 +38,14 @@ describe('codeFrame', () => {
   });
 });
 
+describe('deprecation line', () => {
+  it('is printed once when the structural reason already says it', () => {
+    const r = buildReport([change({ name: 'old', breaking: false, deprecated: 'use parse', reasons: ['deprecated: use parse'] })], [site({ symbol: 'old', path: 'old' })], { pkg: 'lib', scanned: true });
+    const out = renderText(r, { source: () => SOURCE });
+    expect(out.split('\n').filter((l) => l.trim() === 'deprecated: use parse')).toHaveLength(1);
+  });
+});
+
 describe('renderText', () => {
   const report = (): Report => buildReport([change({}), change({ name: 'old', breaking: false, deprecated: 'use parse', reasons: [] })],
     [site(), site({ symbol: 'old', line: 2, column: 1, path: 'old' })], { pkg: 'lib', oldLabel: '1.0.0', newLabel: '2.0.0', scanned: true, upgrade: { findings: [sem], filesChecked: 1, unrelated: 0 } });

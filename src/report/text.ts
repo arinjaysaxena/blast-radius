@@ -73,7 +73,8 @@ function details(f: Finding): string[] {
   if (f.semantic) out.push(f.semantic.message.split('\n')[0] ?? '');
   const reason = f.structural?.reasons[0];
   if (reason) out.push(reason);
-  if (f.structural?.deprecated) out.push(`deprecated: ${f.structural.deprecated}`);
+  const deprecation = f.structural?.deprecated ? `deprecated: ${f.structural.deprecated}` : undefined;
+  if (deprecation && deprecation !== reason) out.push(deprecation);
   const renamedTo = f.structural?.renamedTo;
   if (renamedTo && !reason?.includes(renamedTo)) out.push(`renamed to ${renamedTo}`);
   return out.filter(Boolean);
