@@ -38,6 +38,10 @@ export interface CliOptions {
   write: boolean;
   /** Lowest rename confidence (0..1) that `fix` rewrites. */
   fixMinConfidence: number;
+  /** Accepted findings; only findings that are not in this file are reported and can fail the run. */
+  baseline: string | null;
+  /** Record the current findings in `baseline` instead of filtering by it. */
+  writeBaseline: boolean;
   help: boolean;
 }
 
@@ -67,6 +71,8 @@ export const USAGE = [
   '  --fix                 preview a diff that updates your code for renamed exports (needs --project)',
   '  --write               with --fix: apply the changes to your files',
   '  --fix-min-confidence <n>  only rewrite renames detected with at least this confidence, 0 to 1 (default 0.7)',
+  '  --baseline <file>     accept the findings listed in this file; only new findings are reported and count for --fail-on',
+  '  --write-baseline      with --baseline: record the current findings in the file (needs --project)',
   '  --max-files <n>       scan at most n project files',
   '  --jobs <n>            analyse up to n monorepo workspaces in parallel (default: spare CPU cores; 1 disables threads)',
   '  -h, --help            show this help',
@@ -78,7 +84,7 @@ const isLocalSpec = (spec: string): boolean => parseSpec(spec)?.kind === 'path';
 export function parseArgs(argv: readonly string[]): CliOptions {
   const o: CliOptions = {
     old: '', new: '', project: null, format: 'text', out: null, sarifPrefix: '',
-    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, jobs: null, changelog: true, transitive: true, noCache: false, watch: false, fix: false, write: false, fixMinConfidence: 0.7, help: false,
+    failOn: 'none', color: 'auto', offline: false, noTypesFallback: false, maxFiles: null, jobs: null, changelog: true, transitive: true, noCache: false, watch: false, fix: false, write: false, fixMinConfidence: 0.7, baseline: null, writeBaseline: false, help: false,
   };
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -128,6 +134,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
         o.fixMinConfidence = n;
         break;
       }
+      case '--baseline': o.baseline = value(); break;
+      case '--write-baseline': o.writeBaseline = true; break;
       case '--max-files': {
         const raw = value();
         const n = Number(raw);
@@ -153,6 +161,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
   if (positional.length !== 2) throw new UsageError('expected exactly two arguments: <old> <new>');
   [o.old, o.new] = positional as [string, string];
   if (o.write && !o.fix) throw new UsageError('--write only works together with --fix');
+  if (o.writeBaseline && !o.baseline) throw new UsageError('--write-baseline needs --baseline <file>');
+  if ((o.baseline !== null) && !o.project) throw new UsageError('--baseline needs --project <dir>: baselines accept findings in your code');
   if (o.fix && !o.project) throw new UsageError('--fix needs --project <dir>');
   if (o.fix && o.watch) throw new UsageError('--fix cannot be combined with --watch');
   if (o.watch) {

@@ -1,4 +1,6 @@
 // The analysis pipeline shared by the CLI and the GitHub Action.
+import { applyBaseline } from '../baseline/index.js';
+import type { Baseline } from '../baseline/index.js';
 import { annotateChanges, readChangelog } from '../changelog/index.js';
 import { DiffCache, diffPackagesCached } from '../diff/index.js';
 import { loadPackage } from '../extract/index.js';
@@ -39,6 +41,8 @@ export interface RunOptions {
   jobs?: number | null;
   /** Compare dependencies whose types the package exposes (default true). */
   transitive?: boolean;
+  /** Accepted findings to drop from the report (see `applyBaseline`). */
+  baseline?: Baseline | null;
 }
 
 export interface RunDeps {
@@ -167,7 +171,7 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined, 
   const transitive = opts.transitive === false ? [] : await analyseTransitive(oldPkg, newPkg, { resolver, diffCache, warn });
   const name = newPkg.name ?? oldPkg.name;
   const { sites, upgrade } = opts.project && name ? await analyseProject(opts, name, { oldDir: a.dir, newDir: b.dir }, warn, workerScript === undefined ? findWorkerScript(import.meta.url) : workerScript) : { sites: [], upgrade: null };
-  const report = buildReport(entries, sites, {
+  const built = buildReport(entries, sites, {
     pkg: name,
     oldLabel: oldPkg.version ?? a.label,
     newLabel: newPkg.version ?? b.label,
@@ -175,6 +179,7 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined, 
     upgrade,
     transitive,
   });
+  const report = opts.baseline ? applyBaseline(built, opts.baseline).report : built;
   return { report, text: render(report, opts) };
 }
 

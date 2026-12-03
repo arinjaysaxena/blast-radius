@@ -16,6 +16,7 @@
 | `untouched` | string[] | Changed symbols the project does not use |
 | `findings` | `Finding[]` | One entry per place in your code the upgrade affects, sorted by file, line, column |
 | `semantic` | `{ filesChecked, unrelated }` \| null | How the type-check ran; `null` when it did not |
+| `baseline` | `{ suppressed }` | Optional, present when `--baseline` was applied: how many findings the baseline accepted and removed from `findings` (the `summary.findings` and `confirmed` counters are recomputed) |
 | `transitive` | `TransitiveImpact[]` | Optional, present only when non-empty: breaking changes in dependencies whose types the package exposes (see below) |
 
 ### `transitive`

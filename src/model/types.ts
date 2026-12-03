@@ -233,4 +233,6 @@ export interface Report {
   semantic: SemanticRun | null;
   /** Breaking changes that reach users through a dependency's types; absent when none were analysed or found. */
   transitive?: TransitiveImpact[];
+  /** Present when a baseline was applied (`--baseline`): `findings` no longer lists the accepted ones. */
+  baseline?: { suppressed: number };
 }

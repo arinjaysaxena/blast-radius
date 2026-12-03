@@ -5,6 +5,11 @@ export type FailLevel = 'none' | 'deprecated' | 'breaking';
 /** Whether a report crosses the `--fail-on` threshold: `breaking` also covers confirmed type errors and breaking changes that arrive through a dependency's types, `deprecated` adds deprecations. */
 export function exceedsThreshold(report: Report, level: FailLevel): boolean {
   if (level === 'none') return false;
+  // With a baseline only findings that are not accepted yet count: the API-level counters still include them.
+  if (report.baseline) {
+    const newBreaking = report.findings.some((f) => f.severity === 'breaking') || (report.transitive ?? []).length > 0;
+    return level === 'breaking' ? newBreaking : newBreaking || report.findings.length > 0;
+  }
   const s = report.summary;
   const breaking = s.breaking > 0 || s.confirmed > 0 || (report.transitive ?? []).length > 0;
   if (level === 'breaking') return breaking;

@@ -1,6 +1,7 @@
 // blast-radius CLI entry logic. `main` takes injectable I/O so tests never touch the network or process state.
 import { writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
+import { BaselineError, loadBaseline, recordBaseline, saveBaseline } from '../baseline/index.js';
 import { UsageError, USAGE, parseArgs } from './args.js';
 import type { CliOptions } from './args.js';
 import { parseSpec } from '../registry/resolver.js';
@@ -71,9 +72,21 @@ export async function main(argv: readonly string[], deps: MainDeps & WatchDeps =
       createResolver({ offline: opts.offline, noTypesFallback: opts.noTypesFallback, ...(deps.cwd ? { cwd: deps.cwd } : {}) });
     const color = useColor(opts.color, !opts.out && (deps.isTTY ?? process.stdout.isTTY), deps.env ?? process.env);
     const diffCache = deps.resolver ? undefined : createDiffCache({ disabled: opts.noCache, env: deps.env ?? process.env });
-    const { report, text } = await run({ ...opts, color }, { resolver, diffCache, warn: (m) => { warn(`warning: ${m}`); } });
+    // Recording needs the unfiltered findings, so the baseline is only applied when it is read.
+    const baseline = opts.baseline && !opts.writeBaseline ? loadBaseline(resolve(cwd, opts.baseline)) : null;
+    const { report, text } = await run({ ...opts, color, baseline }, { resolver, diffCache, warn: (m) => { warn(`warning: ${m}`); } });
     if (opts.out) writeFileSync(opts.out, text);
     else log(text.replace(/\n$/, ''));
+    if (opts.baseline && opts.writeBaseline) {
+      const file = resolve(cwd, opts.baseline);
+      const recorded = recordBaseline(report, loadBaseline(file, { allowMissing: true }));
+      saveBaseline(file, recorded);
+      warn(`baseline: recorded ${report.findings.length} finding${report.findings.length === 1 ? '' : 's'} in ${opts.baseline}`);
+      return 0;
+    }
+    if (report.baseline && report.baseline.suppressed > 0) {
+      warn(`baseline: ${report.baseline.suppressed} known finding${report.baseline.suppressed === 1 ? '' : 's'} suppressed (${opts.baseline ?? 'baseline'})`);
+    }
     if (opts.fix && opts.project) {
       // A machine-readable report on stdout must stay parseable, so the diff goes to the diagnostics stream.
       const diffOut = !opts.out && (opts.format === 'json' || opts.format === 'sarif' || opts.format === 'html') ? warn : log;
@@ -85,7 +98,7 @@ export async function main(argv: readonly string[], deps: MainDeps & WatchDeps =
     if (!opts.watch) return await analyse();
     return await watchMode(opts, analyse, { cwd, warn, log, deps });
   } catch (e) {
-    warn(`error: ${e instanceof Error ? e.message : String(e)}`);
+    warn(`error: ${e instanceof Error || e instanceof BaselineError ? e.message : String(e)}`);
     return 2;
   }
 }
