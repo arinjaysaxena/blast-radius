@@ -72,6 +72,7 @@ blast-radius <old> <new> [options]
 | `--write-baseline` | With `--baseline`: record the current findings in the file (keeping entries of other packages) instead of filtering by it, and exit 0 |
 | `--write` | With `--fix`: apply the rewrite. A file that changed since it was planned is left alone |
 | `--fix-min-confidence n` | Lowest rename confidence (0 to 1) that `--fix` rewrites; default 0.7 |
+| `--config file` / `--no-config` | Read defaults and ignore rules from this file instead of `blast-radius.config.json` (looked up in `--project`, then the current directory), or skip it. See [Configuration](#configuration) |
 | `--max-files n` | Scan at most `n` project files |
 | `--jobs n` | Analyse up to `n` monorepo workspaces in parallel threads (default: spare CPU cores; `1` disables threads) |
 | `-h, --help` | Print usage |
@@ -133,6 +134,25 @@ acme-http 1.0.0 → 2.0.0   3 API changes · 3 breaking · 6 affected call sites
 
 6 findings, 3 confirmed by the type-check.
 ```
+
+### Configuration
+
+Put a `blast-radius.config.json` in the project (or the directory you run from) to keep flags out of scripts. Every key is optional, unknown keys are errors, and flags on the command line always win:
+
+```json
+{
+  "failOn": "breaking",
+  "format": "github",
+  "transitive": false,
+  "baseline": ".blast-radius-baseline.json",
+  "ignore": {
+    "files": ["**/*.test.ts", "src/generated/**"],
+    "symbols": ["ZodError.*", "legacy*"]
+  }
+}
+```
+
+`format`, `failOn`, `offline`, `typesFallback`, `changelog`, `transitive`, `cache`, `maxFiles` and `jobs` mirror the flags of the same name (`typesFallback: false` is `--no-types-fallback`). `baseline` is resolved relative to the config file. `ignore.files` globs match paths relative to the project; `ignore.symbols` globs match the member path below the export (`*` stays within one segment, `**` crosses `/` or `.`, `{a,b}` alternates). Ignored findings are removed from the report and from `--fail-on`; the report records how many in `ignored`.
 
 ## GitHub Action
 

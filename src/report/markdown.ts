@@ -56,6 +56,7 @@ export function renderMarkdown(report: Report): string {
   if (report.baseline && report.baseline.suppressed > 0) {
     out.push('', `_${report.baseline.suppressed} known ${plural(report.baseline.suppressed, 'finding')} accepted by the baseline._`);
   }
+  if (report.ignored) out.push('', `_${report.ignored} ${plural(report.ignored, 'finding')} matched the ignore rules in the config file._`);
   if (report.findings.length) {
     out.push('', `### Findings (${report.summary.confirmed} confirmed by the type-check)`, '');
     for (const f of report.findings.slice(0, MAX_FINDINGS)) out.push(...findingLines(f));

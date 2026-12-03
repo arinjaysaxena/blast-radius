@@ -73,4 +73,4 @@ Rules for v1:
 - [x] Baselines: `--baseline <file>` accepts known findings so only new ones are reported and fail `--fail-on`; `--write-baseline` records them
 - [x] Action `baseline` input: accepted findings are dropped from the sticky comment and from `fail-on-breaking`
 - [x] `--format github`: workflow-command annotations (`::error file=…,line=…`) so findings annotate a PR without a SARIF upload
-- [ ] Config file: `blast-radius.config.json` in the project with defaults for the CLI flags and `ignore` patterns for symbols and files
+- [x] Config file: `blast-radius.config.json` in the project with defaults for the CLI flags and `ignore` patterns for symbols and files

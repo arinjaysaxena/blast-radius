@@ -2,7 +2,9 @@
 import { writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { BaselineError, loadBaseline, recordBaseline, saveBaseline } from '../baseline/index.js';
+import { ConfigError, loadConfig } from '../config/index.js';
 import { UsageError, USAGE, parseArgs } from './args.js';
+import { applyConfig } from './config.js';
 import type { CliOptions } from './args.js';
 import { parseSpec } from '../registry/resolver.js';
 import { watchDirs } from './watch.js';
@@ -66,6 +68,15 @@ export async function main(argv: readonly string[], deps: MainDeps & WatchDeps =
     return 0;
   }
   const cwd = deps.cwd ?? process.cwd();
+  let ignore;
+  try {
+    const loaded = opts.noConfig ? null : loadConfig({ explicit: opts.config, searchDirs: [...(opts.project ? [opts.project] : []), '.'], cwd });
+    ({ opts, ignore } = applyConfig(opts, loaded, (m) => { warn(`warning: ${m}`); }));
+  } catch (e) {
+    if (!(e instanceof ConfigError)) throw e;
+    warn(`error: ${e.message}`);
+    return 2;
+  }
   const analyse = async (): Promise<number> => {
     const resolver =
       deps.resolver ??
@@ -74,7 +85,7 @@ export async function main(argv: readonly string[], deps: MainDeps & WatchDeps =
     const diffCache = deps.resolver ? undefined : createDiffCache({ disabled: opts.noCache, env: deps.env ?? process.env });
     // Recording needs the unfiltered findings, so the baseline is only applied when it is read.
     const baseline = opts.baseline && !opts.writeBaseline ? loadBaseline(resolve(cwd, opts.baseline)) : null;
-    const { report, text } = await run({ ...opts, color, baseline }, { resolver, diffCache, warn: (m) => { warn(`warning: ${m}`); } });
+    const { report, text } = await run({ ...opts, color, baseline, ignore }, { resolver, diffCache, warn: (m) => { warn(`warning: ${m}`); } });
     if (opts.out) writeFileSync(opts.out, text);
     else log(text.replace(/\n$/, ''));
     if (opts.baseline && opts.writeBaseline) {
@@ -84,6 +95,7 @@ export async function main(argv: readonly string[], deps: MainDeps & WatchDeps =
       warn(`baseline: recorded ${report.findings.length} finding${report.findings.length === 1 ? '' : 's'} in ${opts.baseline}`);
       return 0;
     }
+    if (report.ignored) warn(`config: ${report.ignored} finding${report.ignored === 1 ? '' : 's'} matched ignore rules`);
     if (report.baseline && report.baseline.suppressed > 0) {
       warn(`baseline: ${report.baseline.suppressed} known finding${report.baseline.suppressed === 1 ? '' : 's'} suppressed (${opts.baseline ?? 'baseline'})`);
     }

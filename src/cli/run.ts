@@ -7,6 +7,8 @@ import { loadPackage } from '../extract/index.js';
 import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
+import { applyIgnore } from '../config/index.js';
+import type { IgnoreRules } from '../config/index.js';
 import { buildReport, renderGithub, renderHtml, renderJson, renderMarkdown, renderSarif, renderText } from '../report/index.js';
 import { analyseTransitive } from '../transitive/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
@@ -43,6 +45,8 @@ export interface RunOptions {
   transitive?: boolean;
   /** Accepted findings to drop from the report (see `applyBaseline`). */
   baseline?: Baseline | null;
+  /** Findings matching these rules are dropped before the baseline is applied. */
+  ignore?: Partial<IgnoreRules> | null;
 }
 
 export interface RunDeps {
@@ -179,7 +183,8 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined, 
     upgrade,
     transitive,
   });
-  const report = opts.baseline ? applyBaseline(built, opts.baseline).report : built;
+  const filtered = opts.ignore ? applyIgnore(built, opts.ignore).report : built;
+  const report = opts.baseline ? applyBaseline(filtered, opts.baseline).report : filtered;
   return { report, text: render(report, opts) };
 }
 

@@ -235,4 +235,6 @@ export interface Report {
   transitive?: TransitiveImpact[];
   /** Present when a baseline was applied (`--baseline`): `findings` no longer lists the accepted ones. */
   baseline?: { suppressed: number };
+  /** Present when `ignore` rules of the config file removed findings: how many. */
+  ignored?: number;
 }
