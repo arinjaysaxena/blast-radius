@@ -52,7 +52,7 @@ function ruleOf(f: Finding): string {
   return f.severity === 'breaking' ? 'BR001' : 'BR003';
 }
 
-function messageOf(f: Finding, report: Report): string {
+export function messageOf(f: Finding, report: Report): string {
   const subject = `\`${f.path}\` from ${report.package ?? 'the package'} ${report.from} → ${report.to}`;
   const parts: string[] = [];
   if (f.semantic) parts.push(`TS${f.semantic.code}: ${f.semantic.message.split('\n')[0] ?? ''}`);

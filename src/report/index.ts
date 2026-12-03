@@ -11,3 +11,5 @@ export { breakingTotal, exceedsThreshold, transitiveBreaking } from './exit.js';
 export type { FailLevel } from './exit.js';
 export { buildSarif, renderSarif } from './sarif.js';
 export type { SarifOptions } from './sarif.js';
+export { renderGithub } from './github.js';
+export type { GithubOptions } from './github.js';

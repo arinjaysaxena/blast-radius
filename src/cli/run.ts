@@ -7,7 +7,7 @@ import { loadPackage } from '../extract/index.js';
 import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
-import { buildReport, renderHtml, renderJson, renderMarkdown, renderSarif, renderText } from '../report/index.js';
+import { buildReport, renderGithub, renderHtml, renderJson, renderMarkdown, renderSarif, renderText } from '../report/index.js';
 import { analyseTransitive } from '../transitive/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
@@ -186,6 +186,7 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined, 
 function render(report: Report, opts: RunOptions): string {
   if (opts.format === 'json') return renderJson(report);
   if (opts.format === 'md') return renderMarkdown(report);
+  if (opts.format === 'github') return renderGithub(report, { pathPrefix: opts.sarifPrefix ?? '' });
   if (opts.format === 'sarif') return renderSarif(report, { uriPrefix: opts.sarifPrefix ?? '' });
   const root = opts.project;
   const source = root

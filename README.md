@@ -56,8 +56,8 @@ blast-radius <old> <new> [options]
 | Option | Meaning |
 | --- | --- |
 | `--project dir` | Scan this project for call sites of changed symbols |
-| `--format text\|md\|json\|sarif\|html` | Terminal report with code frames (default), Markdown, a self-contained HTML page with a sortable table, JSON ([schema](docs/json-schema.md)) or SARIF 2.1.0 for code scanning |
-| `--sarif-prefix dir` | Directory of `--project` relative to the repository root, so SARIF paths match the repo |
+| `--format text\|md\|json\|sarif\|html\|github` | Terminal report with code frames (default), Markdown, a self-contained HTML page with a sortable table, JSON ([schema](docs/json-schema.md)), SARIF 2.1.0 for code scanning, or GitHub workflow commands (`::error file=…`) that annotate the pull request from a plain `run:` step |
+| `--sarif-prefix dir` | Directory of `--project` relative to the repository root, so SARIF and `github` annotation paths match the repo |
 | `--out file` | Write the report to a file instead of stdout |
 | `--fail-on breaking\|deprecated\|none` | Exit with status 1 at this severity (`--fail-on-breaking` is an alias for `breaking`) |
 | `--color`, `--no-color` | Force or disable ANSI colour (default: on for terminals; honours `NO_COLOR`) |

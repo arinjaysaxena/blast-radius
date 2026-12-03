@@ -27,7 +27,7 @@ describe('parseArgs', () => {
   it.each([
     [['a'], /exactly two arguments/],
     [['a', 'b', 'c'], /exactly two arguments/],
-    [['a', 'b', '--format', 'xml'], /text, md, json, sarif or html/],
+    [['a', 'b', '--format', 'xml'], /text, md, json, sarif, html or github/],
     [['a', 'b', '--zzz'], /unknown option --zzz/],
     [['a', 'b', '--out'], /--out needs a value/],
     [['a', 'b', '--max-files', '0'], /positive integer/],
