@@ -153,7 +153,7 @@ Put a `blast-radius.config.json` in the project (or the directory you run from) 
 }
 ```
 
-`format`, `failOn`, `offline`, `typesFallback`, `changelog`, `transitive`, `cache`, `maxFiles` and `jobs` mirror the flags of the same name (`typesFallback: false` is `--no-types-fallback`). `baseline` is resolved relative to the config file. `ignore.files` globs match paths relative to the project; `ignore.symbols` globs match the member path below the export (`*` stays within one segment, `**` crosses `/` or `.`, `{a,b}` alternates). The optional `$schema` key points editors at [docs/config.schema.json](docs/config.schema.json) for completion and validation. Ignored findings are removed from the report and from `--fail-on`; the report records how many in `ignored`.
+`format`, `failOn`, `offline`, `typesFallback`, `changelog`, `transitive`, `cache`, `maxFiles` and `jobs` mirror the flags of the same name (`typesFallback: false` is `--no-types-fallback`). `baseline` is resolved relative to the config file. `ignore.files` globs match paths relative to the project; `ignore.symbols` globs match the member path below the export (`*` stays within one segment, `**` crosses `/` or `.`, `{a,b}` alternates). `blast-radius init [dir]` writes a starter `blast-radius.config.json` (a `breaking` gate, tests and generated code ignored); `--workflow` also writes `.github/workflows/blast-radius.yml` for the GitHub Action, and existing files are left alone unless you pass `--force`. The optional `$schema` key points editors at [docs/config.schema.json](docs/config.schema.json) for completion and validation. Ignored findings are removed from the report and from `--fail-on`; the report records how many in `ignored`.
 
 ## GitHub Action
 

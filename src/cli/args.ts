@@ -58,6 +58,7 @@ export class UsageError extends Error {
 export const USAGE = [
   'usage: blast-radius <old> <new> [options]',
   '  <old>/<new> are package directories, file: specs or npm specs such as lodash@4.17.20',
+  '       blast-radius init [dir] [--workflow] [--force]   scaffold a config file (and the GitHub workflow)',
   '',
   'options:',
   '  --project <dir>       scan this project for call sites of changed symbols',

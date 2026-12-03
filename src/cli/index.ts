@@ -4,6 +4,7 @@ import { relative, resolve } from 'node:path';
 import { BaselineError, loadBaseline, recordBaseline, saveBaseline } from '../baseline/index.js';
 import { ConfigError, loadConfig } from '../config/index.js';
 import { UsageError, USAGE, parseArgs } from './args.js';
+import { init } from '../init/index.js';
 import { applyConfig } from './config.js';
 import type { CliOptions } from './args.js';
 import { parseSpec } from '../registry/resolver.js';
@@ -55,6 +56,7 @@ export interface WatchDeps {
 export async function main(argv: readonly string[], deps: MainDeps & WatchDeps = {}): Promise<number> {
   const log = deps.log ?? ((m: string) => { console.log(m); });
   const warn = deps.warn ?? ((m: string) => { console.error(m); });
+  if (argv[0] === 'init') return initCommand(argv.slice(1), deps.cwd ?? process.cwd(), log, warn);
   let opts;
   try {
     opts = parseArgs(argv);
@@ -175,4 +177,44 @@ function fixProject(report: Report, opts: CliOptions, out: (m: string) => void, 
   const { written, conflicts } = applyPlan(plan, root);
   for (const c of conflicts) warn(`warning: ${c} changed while planning, left untouched`);
   out(`--fix: rewrote ${written.length} file${written.length === 1 ? '' : 's'}${written.length ? `: ${written.join(', ')}` : ''}`);
+}
+
+export const INIT_USAGE = [
+  'usage: blast-radius init [dir] [--workflow] [--force]',
+  '  writes blast-radius.config.json into dir (default: the current directory)',
+  '  --workflow  also write .github/workflows/blast-radius.yml (into dir, so run it at the repository root)',
+  '  --force     overwrite files that already exist',
+].join('\n');
+
+/** `blast-radius init`: scaffold the config file (and workflow); returns the exit code. */
+function initCommand(args: readonly string[], cwd: string, log: (m: string) => void, warn: (m: string) => void): number {
+  let workflow = false;
+  let force = false;
+  const dirs: string[] = [];
+  for (const a of args) {
+    if (a === '--help' || a === '-h') {
+      log(INIT_USAGE);
+      return 0;
+    }
+    if (a === '--workflow') workflow = true;
+    else if (a === '--force') force = true;
+    else if (a.startsWith('-')) {
+      warn(`error: unknown option ${a} for init\n${INIT_USAGE}`);
+      return 2;
+    } else dirs.push(a);
+  }
+  if (dirs.length > 1) {
+    warn(`error: init takes at most one directory\n${INIT_USAGE}`);
+    return 2;
+  }
+  const root = resolve(cwd, dirs[0] ?? '.');
+  try {
+    const { written, skipped } = init(root, { workflow, force });
+    for (const f of written) log(`created ${f}`);
+    for (const f of skipped) warn(`warning: ${f} already exists, left unchanged (use --force to overwrite)`);
+    return 0;
+  } catch (e) {
+    warn(`error: ${e instanceof Error ? e.message : String(e)}`);
+    return 2;
+  }
 }
