@@ -130,7 +130,7 @@ describe('action main', () => {
 
   it('action.yml declares every input the code reads and runs the built entry', () => {
     const yml = readFileSync(new URL('../action.yml', import.meta.url), 'utf8');
-    for (const k of ['old:', 'new:', 'project:', 'token:', 'fail-on-breaking:', 'dry-run:', 'lockfile:', 'include-dev:', 'sarif-upload:', 'sarif-file:', 'INPUT_FAIL_ON_BREAKING', 'INPUT_DRY_RUN', 'INPUT_LOCKFILE', 'INPUT_INCLUDE_DEV', 'INPUT_SARIF_UPLOAD', 'INPUT_SARIF_FILE', 'using: composite', 'dist/action.js']) {
+    for (const k of ['old:', 'new:', 'project:', 'token:', 'fail-on-breaking:', 'dry-run:', 'lockfile:', 'include-dev:', 'sarif-upload:', 'sarif-file:', 'baseline:', 'INPUT_BASELINE', 'INPUT_FAIL_ON_BREAKING', 'INPUT_DRY_RUN', 'INPUT_LOCKFILE', 'INPUT_INCLUDE_DEV', 'INPUT_SARIF_UPLOAD', 'INPUT_SARIF_FILE', 'using: composite', 'dist/action.js']) {
       expect(yml).toContain(k);
     }
   });

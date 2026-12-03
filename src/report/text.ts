@@ -120,8 +120,10 @@ export function renderText(report: Report, opts: TextOptions = {}): string {
   if (report.findings.length > shown.length) out.push(`… and ${report.findings.length - shown.length} more ${plural(report.findings.length - shown.length, 'finding')}`, '');
 
   if (report.scanned) {
-    if (!report.findings.length) out.push(paint('green', 'None of your code is affected by these changes.'));
-    else out.push(`${report.findings.length} ${plural(report.findings.length, 'finding')}, ${s.confirmed} confirmed by the type-check.`);
+    const accepted = report.baseline?.suppressed ?? 0;
+    if (!report.findings.length && accepted > 0) out.push(paint('green', `No new findings: ${accepted} known ${plural(accepted, 'finding')} accepted by the baseline.`));
+    else if (!report.findings.length) out.push(paint('green', 'None of your code is affected by these changes.'));
+    else out.push(`${report.findings.length} ${plural(report.findings.length, 'finding')}, ${s.confirmed} confirmed by the type-check${accepted > 0 ? `; ${accepted} known accepted by the baseline` : ''}.`);
   } else {
     const breaking = report.changes.filter((c) => c.breaking);
     for (const c of breaking.slice(0, max)) out.push(`${paint('red', '✖')} ${c.name}  ${paint('red', 'BREAKING')}  ${c.reasons[0] ?? c.change}`);

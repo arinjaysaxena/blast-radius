@@ -71,3 +71,4 @@ Rules for v1:
 - [x] Publish the docs site to GitHub Pages from CI (`.github/workflows/pages.yml`); case studies for `--fix` and pnpm monorepos
 - [x] Case studies for real npm upgrades (commander 11→12, chalk 4→5) built from the opt-in network cache (`npm run docs:build -- --registry`, used by the Pages workflow)
 - [x] Baselines: `--baseline <file>` accepts known findings so only new ones are reported and fail `--fail-on`; `--write-baseline` records them
+- [x] Action `baseline` input: accepted findings are dropped from the sticky comment and from `fail-on-breaking`

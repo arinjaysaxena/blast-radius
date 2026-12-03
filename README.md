@@ -159,7 +159,7 @@ jobs:
 
 To analyse one specific upgrade instead, pass `old` and `new` (for example `old: acme-http@1.0.0`, `new: acme-http@2.0.0`).
 
-Inputs: `old`, `new`, `project` (default `.`), `lockfile` (detected when empty), `include-dev` (default `true`), `sarif-upload` (upload to code scanning, one category per package), `sarif-file` (also write the SARIF there), `token` (default `github.token`), `fail-on-breaking`, `dry-run` (print the comment instead of posting it).
+Inputs: `old`, `new`, `project` (default `.`), `lockfile` (detected when empty), `include-dev` (default `true`), `sarif-upload` (upload to code scanning, one category per package), `sarif-file` (also write the SARIF there), `baseline` (a file written by `--write-baseline`; its findings are accepted, so only new ones are reported and fail the job), `token` (default `github.token`), `fail-on-breaking`, `dry-run` (print the comment instead of posting it).
 
 ## How it works
 

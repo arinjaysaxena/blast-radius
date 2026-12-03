@@ -23,5 +23,7 @@ export function transitiveBreaking(report: Report): number {
 
 /** The package's own breaking API changes plus those that arrive through a dependency's types. */
 export function breakingTotal(report: Report): number {
-  return report.summary.breaking + transitiveBreaking(report);
+  // With a baseline the package's own breaks only count where they hit code that is not accepted yet.
+  const own = report.baseline ? report.findings.filter((f) => f.severity === 'breaking').length : report.summary.breaking;
+  return own + transitiveBreaking(report);
 }

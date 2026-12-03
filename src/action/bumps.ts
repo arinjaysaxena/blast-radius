@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Baseline } from '../baseline/index.js';
 import { run } from '../cli/run.js';
 import type { SpecResolver } from '../cli/run.js';
 import type { DiffCache } from '../diff/index.js';
@@ -37,6 +38,8 @@ export interface AnalyseOptions {
   diffCache?: DiffCache;
   /** Include devDependencies in the analysis. */
   includeDev: boolean;
+  /** Findings to accept in every report (see `applyBaseline`). */
+  baseline?: Baseline | null;
   warn: (message: string) => void;
 }
 
@@ -84,7 +87,7 @@ export async function analyseBumps(opts: AnalyseOptions): Promise<BumpAnalysis> 
   for (const bump of bumps) {
     try {
       const { report } = await run(
-        { old: `${bump.name}@${bump.from}`, new: `${bump.name}@${bump.to}`, project: opts.project, format: 'json' },
+        { old: `${bump.name}@${bump.from}`, new: `${bump.name}@${bump.to}`, project: opts.project, format: 'json', baseline: opts.baseline ?? null },
         { resolver: opts.resolver, warn: opts.warn, ...(opts.diffCache ? { diffCache: opts.diffCache } : {}) },
       );
       results.push({ bump, report });
@@ -104,6 +107,7 @@ function verdict(r: BumpResult): string {
   const viaDeps = transitiveBreaking(report);
   const breaking = breakingTotal(report);
   if (breaking) return viaDeps ? `${breaking} breaking (${viaDeps} via dependencies)` : `${breaking} breaking`;
+  if (report.baseline && report.summary.breaking > 0) return `no new breaking (${report.baseline.suppressed} accepted)`;
   return report.summary.total ? 'compatible' : 'no API changes';
 }
 

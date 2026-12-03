@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { posix, relative, resolve, sep } from 'node:path';
+import { loadBaseline } from '../baseline/index.js';
 import { createDiffCache, createResolver, run } from '../cli/run.js';
 import type { SpecResolver } from '../cli/run.js';
 import { breakingTotal } from '../report/index.js';
@@ -34,6 +35,8 @@ export interface ActionInputs {
   sarifUpload: boolean;
   /** Also write the SARIF document to this path. */
   sarifFile: string;
+  /** Baseline file (see `--baseline`) listing findings to accept; empty for none. */
+  baseline: string;
 }
 
 const truthy = (v: string): boolean => /^(1|true|yes)$/i.test(v);
@@ -52,6 +55,7 @@ export function readInputs(env: Env): ActionInputs {
     includeDev: !/^(0|false|no)$/i.test(get('include-dev')),
     sarifUpload: truthy(get('sarif-upload')),
     sarifFile: get('sarif-file'),
+    baseline: get('baseline'),
   };
   if (Boolean(inputs.old) !== Boolean(inputs.new)) throw new Error('inputs "old" and "new" must be given together (or both omitted to diff the lockfile)');
   return inputs;
@@ -181,13 +185,14 @@ export async function main(env: Env = process.env, deps: ActionDeps = {}): Promi
     let breaking: number;
     let sarif: object | null = null;
     let quiet = false;
+    const baseline = inputs.baseline ? loadBaseline(resolve(inputs.baseline)) : null;
     if (inputs.old) {
-      const { report, text } = await run({ old: inputs.old, new: inputs.new, project: inputs.project, format: 'md' }, { resolver, diffCache, warn });
+      const { report, text } = await run({ old: inputs.old, new: inputs.new, project: inputs.project, format: 'md', baseline }, { resolver, diffCache, warn });
       body = commentBody(text);
       breaking = breakingTotal(report);
     } else {
       const readBase = deps.readBase ?? gitBaseReader(inputs.project, baseSha(env));
-      const analysis = await analyseBumps({ project: inputs.project, lockfile: inputs.lockfile, readBase, resolver, includeDev: inputs.includeDev, warn, ...(diffCache ? { diffCache } : {}) });
+      const analysis = await analyseBumps({ project: inputs.project, lockfile: inputs.lockfile, readBase, resolver, includeDev: inputs.includeDev, baseline, warn, ...(diffCache ? { diffCache } : {}) });
       body = commentBody(renderBumps(analysis));
       breaking = breakingCount(analysis);
       sarif = combinedSarif(analysis, sarifPrefix(env, inputs.project));
