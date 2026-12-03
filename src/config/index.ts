@@ -35,7 +35,7 @@ export class ConfigError extends Error {
 
 const FORMATS = ['text', 'md', 'json', 'sarif', 'html', 'github'] as const;
 const FAIL_LEVELS = ['none', 'deprecated', 'breaking'] as const;
-const KEYS = new Set(['format', 'failOn', 'offline', 'typesFallback', 'changelog', 'transitive', 'cache', 'maxFiles', 'jobs', 'baseline', 'ignore']);
+const KEYS = new Set(['$schema', 'format', 'failOn', 'offline', 'typesFallback', 'changelog', 'transitive', 'cache', 'maxFiles', 'jobs', 'baseline', 'ignore']);
 
 /** Validate the text of a config file; unknown keys are errors so that typos do not silently disable a rule. */
 export function parseConfig(text: string, label = CONFIG_FILE): FileConfig {
@@ -49,6 +49,7 @@ export function parseConfig(text: string, label = CONFIG_FILE): FileConfig {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return fail('expected a JSON object');
   const doc = raw as Record<string, unknown>;
   for (const key of Object.keys(doc)) if (!KEYS.has(key)) fail(`unknown option "${key}" (known: ${[...KEYS].join(', ')})`);
+  if (doc['$schema'] !== undefined && typeof doc['$schema'] !== 'string') fail('"$schema" must be a string');
   const out: FileConfig = {};
   const oneOf = <T extends string>(key: string, allowed: readonly T[]): T | undefined => {
     const v = doc[key];

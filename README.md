@@ -141,6 +141,7 @@ Put a `blast-radius.config.json` in the project (or the directory you run from) 
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/arinjaysaxena/blast-radius/main/docs/config.schema.json",
   "failOn": "breaking",
   "format": "github",
   "transitive": false,
@@ -152,7 +153,7 @@ Put a `blast-radius.config.json` in the project (or the directory you run from) 
 }
 ```
 
-`format`, `failOn`, `offline`, `typesFallback`, `changelog`, `transitive`, `cache`, `maxFiles` and `jobs` mirror the flags of the same name (`typesFallback: false` is `--no-types-fallback`). `baseline` is resolved relative to the config file. `ignore.files` globs match paths relative to the project; `ignore.symbols` globs match the member path below the export (`*` stays within one segment, `**` crosses `/` or `.`, `{a,b}` alternates). Ignored findings are removed from the report and from `--fail-on`; the report records how many in `ignored`.
+`format`, `failOn`, `offline`, `typesFallback`, `changelog`, `transitive`, `cache`, `maxFiles` and `jobs` mirror the flags of the same name (`typesFallback: false` is `--no-types-fallback`). `baseline` is resolved relative to the config file. `ignore.files` globs match paths relative to the project; `ignore.symbols` globs match the member path below the export (`*` stays within one segment, `**` crosses `/` or `.`, `{a,b}` alternates). The optional `$schema` key points editors at [docs/config.schema.json](docs/config.schema.json) for completion and validation. Ignored findings are removed from the report and from `--fail-on`; the report records how many in `ignored`.
 
 ## GitHub Action
 

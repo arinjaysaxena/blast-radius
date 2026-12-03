@@ -74,3 +74,4 @@ Rules for v1:
 - [x] Action `baseline` input: accepted findings are dropped from the sticky comment and from `fail-on-breaking`
 - [x] `--format github`: workflow-command annotations (`::error file=…,line=…`) so findings annotate a PR without a SARIF upload
 - [x] Config file: `blast-radius.config.json` in the project with defaults for the CLI flags and `ignore` patterns for symbols and files
+- [x] JSON Schema for `blast-radius.config.json` (`docs/config.schema.json`, `$schema` key), kept in sync with the parser by a test

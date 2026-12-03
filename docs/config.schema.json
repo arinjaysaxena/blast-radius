@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/arinjaysaxena/blast-radius/main/docs/config.schema.json",
+  "title": "blast-radius configuration",
+  "description": "Defaults for the blast-radius command line and ignore rules. Flags given on the command line always win.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string", "description": "Schema location for editor completion; ignored by blast-radius." },
+    "format": { "enum": ["text", "md", "json", "sarif", "html", "github"], "description": "Same as --format." },
+    "failOn": { "enum": ["none", "deprecated", "breaking"], "description": "Same as --fail-on." },
+    "offline": { "type": "boolean", "description": "Same as --offline: use only the local cache." },
+    "typesFallback": { "type": "boolean", "description": "false is --no-types-fallback: do not fall back to @types/<name>." },
+    "changelog": { "type": "boolean", "description": "false is --no-changelog: do not attach release-note paragraphs." },
+    "transitive": { "type": "boolean", "description": "false is --no-transitive: skip breaking changes leaking from dependencies." },
+    "cache": { "type": "boolean", "description": "false is --no-cache: do not use the diff cache." },
+    "maxFiles": { "type": "integer", "minimum": 1, "description": "Same as --max-files." },
+    "jobs": { "type": "integer", "minimum": 1, "description": "Same as --jobs: parallel workspaces." },
+    "baseline": { "type": "string", "minLength": 1, "description": "Baseline file, relative to this config file." },
+    "ignore": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Drop findings you do not want to hear about.",
+      "properties": {
+        "symbols": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Globs matched against the member path below the export (ZodError.errors); * stays inside a segment, ** crosses dots."
+        },
+        "files": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Globs matched against the file relative to the project, with forward slashes."
+        }
+      }
+    }
+  }
+}

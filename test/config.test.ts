@@ -1,4 +1,5 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import AjvModule from 'ajv';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ConfigError, applyIgnore, globToRegExp, loadConfig, parseConfig } from '../src/config/index.js';
@@ -188,5 +189,47 @@ describe('config file on the command line', () => {
     expect(await go([])).toBe(2);
     expect(err.join('\n')).toMatch(/blast-radius\.config\.json: unknown option "nonsense"/);
     expect(() => parseArgs(['a', 'b', '--config', 'x.json', '--no-config'])).toThrow(/cannot be combined/);
+  });
+});
+
+describe('docs/config.schema.json', () => {
+  interface Validator {
+    (data: unknown): boolean;
+    errors?: unknown;
+  }
+  type AjvCtor = new (opts: object) => { compile(schema: object): Validator };
+  const Ajv = ((AjvModule as unknown as { default?: AjvCtor }).default ?? AjvModule) as unknown as AjvCtor;
+  const schema = JSON.parse(readFileSync(new URL('../docs/config.schema.json', import.meta.url), 'utf8')) as { properties: Record<string, unknown> };
+  const validate = new Ajv({ allErrors: true }).compile(schema);
+
+  const valid: unknown[] = [
+    {},
+    { $schema: 'https://example.test/s.json', format: 'sarif', failOn: 'deprecated', offline: true, typesFallback: false, changelog: false, transitive: false, cache: false, maxFiles: 50, jobs: 2, baseline: 'b.json', ignore: { files: ['**/*.test.ts'], symbols: ['Zod*'] } },
+    { ignore: {} },
+  ];
+  const invalid: unknown[] = [
+    { formatt: 'md' }, { format: 'xml' }, { failOn: 'never' }, { jobs: 0 }, { maxFiles: 1.5 }, { offline: 'yes' },
+    { baseline: '' }, { ignore: { paths: [] } }, { ignore: { files: [''] } }, { ignore: { symbols: 'x' } }, [],
+  ];
+
+  it('agrees with parseConfig on what is valid', () => {
+    for (const doc of valid) {
+      expect(validate(doc), JSON.stringify(doc)).toBe(true);
+      expect(() => parseConfig(JSON.stringify(doc))).not.toThrow();
+    }
+    for (const doc of invalid) {
+      expect(validate(doc), JSON.stringify(doc)).toBe(false);
+      expect(() => parseConfig(JSON.stringify(doc)), JSON.stringify(doc)).toThrow(ConfigError);
+    }
+  });
+
+  it('describes exactly the options parseConfig knows', () => {
+    const everything = { $schema: 's', format: 'md', failOn: 'none', offline: true, typesFallback: true, changelog: true, transitive: true, cache: true, maxFiles: 1, jobs: 1, baseline: 'b', ignore: {} };
+    expect(Object.keys(schema.properties).sort()).toEqual(Object.keys(everything).sort());
+    expect(() => parseConfig(JSON.stringify(everything))).not.toThrow();
+  });
+
+  it('requires $schema to be a string', () => {
+    expect(() => parseConfig('{"$schema": 3}')).toThrow(/\$schema/);
   });
 });
