@@ -79,3 +79,4 @@ Rules for v1:
 - [x] `--version` / `-V`: print the installed version (read from the shipped package.json)
 - [x] `--format junit`: JUnit XML so GitLab, Jenkins, CircleCI and Azure Pipelines show findings in their test-report views
 - [x] Action: write the report to the job summary and expose `breaking` and `comment` step outputs
+- [x] `--format codequality`: GitLab Code Quality JSON (`artifacts:reports:codequality`) so findings appear in the merge request widget and diff
