@@ -13,3 +13,4 @@ export { buildSarif, renderSarif } from './sarif.js';
 export type { SarifOptions } from './sarif.js';
 export { renderGithub } from './github.js';
 export type { GithubOptions } from './github.js';
+export { escapeXml, renderJunit } from './junit.js';

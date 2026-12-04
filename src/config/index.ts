@@ -14,7 +14,7 @@ export interface IgnoreRules {
 }
 
 export interface FileConfig {
-  format?: 'text' | 'md' | 'json' | 'sarif' | 'html' | 'github';
+  format?: 'text' | 'md' | 'json' | 'sarif' | 'html' | 'github' | 'junit';
   failOn?: 'none' | 'deprecated' | 'breaking';
   offline?: boolean;
   typesFallback?: boolean;
@@ -33,7 +33,7 @@ export class ConfigError extends Error {
   override readonly name = 'ConfigError';
 }
 
-const FORMATS = ['text', 'md', 'json', 'sarif', 'html', 'github'] as const;
+const FORMATS = ['text', 'md', 'json', 'sarif', 'html', 'github', 'junit'] as const;
 const FAIL_LEVELS = ['none', 'deprecated', 'breaking'] as const;
 const KEYS = new Set(['$schema', 'format', 'failOn', 'offline', 'typesFallback', 'changelog', 'transitive', 'cache', 'maxFiles', 'jobs', 'baseline', 'ignore']);
 
