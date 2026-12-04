@@ -1,6 +1,6 @@
 # blast-radius plan
 
-Status: v1 rebuild in progress (TypeScript). Spec: [docs/DESIGN.md](docs/DESIGN.md).
+Status: v1.0.0 released; working on roadmap. Spec: [docs/DESIGN.md](docs/DESIGN.md).
 
 v0.1 was a JavaScript prototype. v1 is a rewrite in strict TypeScript with two engines (structural API diff and a virtual upgrade type-check), a registry client with cache, SARIF output and a lockfile-aware GitHub Action.
 
@@ -47,7 +47,7 @@ Rules for v1:
 ## Milestone 8: v1 release (2026-12-04)
 - [x] Opt-in real-world e2e suite (zod, commander, uuid, date-fns, @types/node, chalk) and `npm run bench`
 - [x] README rewrite: pitch, real example output, install, CLI reference, Action usage, how it works, benchmarks
-- [ ] CHANGELOG, version 1.0.0, release notes
+- [x] CHANGELOG, version 1.0.0, release notes
 
 ### v1 acceptance criteria
 - [x] No `.js` sources left in `src/`; `tsc --noEmit` clean in strict mode
@@ -56,7 +56,7 @@ Rules for v1:
 - [x] Works on a pnpm monorepo fixture and a plain JS fixture
 - [x] SARIF validates against the 2.1.0 schema
 - [x] Action dry-run test produces the expected comment for a Dependabot-style lockfile diff
-- [ ] CI green on Node 20 and 22, Ubuntu and Windows
+- [x] CI green on Node 20 and 22, Ubuntu and Windows
 
 ## Roadmap (after v1, keep working down this list)
 - [x] `--fix`: codemods for renamed exports, dry run by default (`--write` applies); built on the TypeScript compiler API
