@@ -75,6 +75,7 @@ blast-radius <old> <new> [options]
 | `--config file` / `--no-config` | Read defaults and ignore rules from this file instead of `blast-radius.config.json` (looked up in `--project`, then the current directory), or skip it. See [Configuration](#configuration) |
 | `--max-files n` | Scan at most `n` project files |
 | `--jobs n` | Analyse up to `n` monorepo workspaces in parallel threads (default: spare CPU cores; `1` disables threads) |
+| `-V, --version` | Print the installed version |
 | `-h, --help` | Print usage |
 
 ### Try it

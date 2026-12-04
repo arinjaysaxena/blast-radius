@@ -5,6 +5,7 @@ import { BaselineError, loadBaseline, recordBaseline, saveBaseline } from '../ba
 import { ConfigError, loadConfig } from '../config/index.js';
 import { UsageError, USAGE, parseArgs } from './args.js';
 import { init } from '../init/index.js';
+import { isVersionRequest, readVersion } from './version.js';
 import { applyConfig } from './config.js';
 import type { CliOptions } from './args.js';
 import { parseSpec } from '../registry/resolver.js';
@@ -56,6 +57,15 @@ export interface WatchDeps {
 export async function main(argv: readonly string[], deps: MainDeps & WatchDeps = {}): Promise<number> {
   const log = deps.log ?? ((m: string) => { console.log(m); });
   const warn = deps.warn ?? ((m: string) => { console.error(m); });
+  if (isVersionRequest(argv)) {
+    const version = readVersion();
+    if (version === null) {
+      warn('error: cannot determine the blast-radius version (package.json not found)');
+      return 2;
+    }
+    log(`blast-radius ${version}`);
+    return 0;
+  }
   if (argv[0] === 'init') return initCommand(argv.slice(1), deps.cwd ?? process.cwd(), log, warn);
   let opts;
   try {

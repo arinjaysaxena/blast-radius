@@ -76,3 +76,4 @@ Rules for v1:
 - [x] Config file: `blast-radius.config.json` in the project with defaults for the CLI flags and `ignore` patterns for symbols and files
 - [x] JSON Schema for `blast-radius.config.json` (`docs/config.schema.json`, `$schema` key), kept in sync with the parser by a test
 - [x] `blast-radius init`: scaffold the config file and, with `--workflow`, the Action workflow (never overwrites without `--force`)
+- [x] `--version` / `-V`: print the installed version (read from the shipped package.json)

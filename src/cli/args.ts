@@ -83,6 +83,7 @@ export const USAGE = [
   '  --no-config           do not read a config file',
   '  --max-files <n>       scan at most n project files',
   '  --jobs <n>            analyse up to n monorepo workspaces in parallel (default: spare CPU cores; 1 disables threads)',
+  '  -V, --version         print the version and exit',
   '  -h, --help            show this help',
 ].join('\n');
 
