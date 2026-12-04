@@ -6,6 +6,7 @@ import { loadBaseline } from '../baseline/index.js';
 import { createDiffCache, createResolver, run } from '../cli/run.js';
 import type { SpecResolver } from '../cli/run.js';
 import { breakingTotal } from '../report/index.js';
+import { writeOutputs, writeStepSummary } from './outputs.js';
 import { analyseBumps, breakingCount, combinedSarif, gitBaseReader, renderBumps } from './bumps.js';
 import type { BaseReader } from './bumps.js';
 
@@ -199,6 +200,9 @@ export async function main(env: Env = process.env, deps: ActionDeps = {}): Promi
       quiet = analysis.results.length === 0;
     }
     if (sarif && inputs.sarifFile) writeFileSync(inputs.sarifFile, `${JSON.stringify(sarif, null, 2)}\n`);
+    // The job summary shows the report even when the comment cannot be posted (fork pull requests, dry runs).
+    writeStepSummary(env, body.replace(`${MARKER}\n`, ''));
+    let comment = 'none';
     if (inputs.dryRun) {
       log(body);
     } else {
@@ -208,6 +212,7 @@ export async function main(env: Env = process.env, deps: ActionDeps = {}): Promi
       const fetchImpl = deps.fetchImpl ?? ((url, init) => fetch(url, init));
       const ctx = { fetchImpl, env, token: inputs.token };
       const result = await upsertComment({ ...ctx, repo, number: pullNumber(env), body, createIfMissing: !quiet });
+      comment = result;
       log(`comment ${result}`);
       if (sarif && inputs.sarifUpload) {
         const commitSha = env['GITHUB_SHA'];
@@ -217,6 +222,7 @@ export async function main(env: Env = process.env, deps: ActionDeps = {}): Promi
         log('sarif uploaded');
       }
     }
+    writeOutputs(env, { breaking, comment });
     return inputs.failOnBreaking && breaking > 0 ? 1 : 0;
   } catch (e) {
     log(`error: ${e instanceof Error ? e.message : String(e)}`);

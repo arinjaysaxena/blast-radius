@@ -181,7 +181,7 @@ jobs:
 
 To analyse one specific upgrade instead, pass `old` and `new` (for example `old: acme-http@1.0.0`, `new: acme-http@2.0.0`).
 
-Inputs: `old`, `new`, `project` (default `.`), `lockfile` (detected when empty), `include-dev` (default `true`), `sarif-upload` (upload to code scanning, one category per package), `sarif-file` (also write the SARIF there), `baseline` (a file written by `--write-baseline`; its findings are accepted, so only new ones are reported and fail the job), `token` (default `github.token`), `fail-on-breaking`, `dry-run` (print the comment instead of posting it).
+Inputs: `old`, `new`, `project` (default `.`), `lockfile` (detected when empty), `include-dev` (default `true`), `sarif-upload` (upload to code scanning, one category per package), `sarif-file` (also write the SARIF there), `baseline` (a file written by `--write-baseline`; its findings are accepted, so only new ones are reported and fail the job), `token` (default `github.token`), `fail-on-breaking`, `dry-run` (print the comment instead of posting it). The report is also written to the job summary, and the action sets the outputs `breaking` (number of breaking findings after the baseline) and `comment` (`created`, `updated`, `skipped` or `none`) for later steps.
 
 ## How it works
 

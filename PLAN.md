@@ -78,3 +78,4 @@ Rules for v1:
 - [x] `blast-radius init`: scaffold the config file and, with `--workflow`, the Action workflow (never overwrites without `--force`)
 - [x] `--version` / `-V`: print the installed version (read from the shipped package.json)
 - [x] `--format junit`: JUnit XML so GitLab, Jenkins, CircleCI and Azure Pipelines show findings in their test-report views
+- [x] Action: write the report to the job summary and expose `breaking` and `comment` step outputs

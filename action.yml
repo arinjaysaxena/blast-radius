@@ -34,6 +34,13 @@ inputs:
   dry-run:
     description: Print the comment instead of posting it
     default: 'false'
+outputs:
+  breaking:
+    description: Number of breaking findings (after the baseline), for later steps to branch on
+    value: ${{ steps.analyse.outputs.breaking }}
+  comment:
+    description: What happened to the sticky comment - created, updated, skipped or none (dry run)
+    value: ${{ steps.analyse.outputs.comment }}
 runs:
   using: composite
   steps:
@@ -43,7 +50,8 @@ runs:
     - run: npm ci --no-audit --no-fund && npm run build
       shell: bash
       working-directory: ${{ github.action_path }}
-    - run: node "${{ github.action_path }}/dist/action.js"
+    - id: analyse
+      run: node "${{ github.action_path }}/dist/action.js"
       shell: bash
       env:
         INPUT_OLD: ${{ inputs.old }}
