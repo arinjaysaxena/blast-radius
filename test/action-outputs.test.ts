@@ -73,7 +73,7 @@ describe('action job summary and outputs', () => {
   });
 
   it('declares both outputs in action.yml', () => {
-    const yml = readFileSync(new URL('../action.yml', import.meta.url), 'utf8');
+    const yml = readFileSync(new URL('../action.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     expect(yml).toContain('steps.analyse.outputs.breaking');
     expect(yml).toContain('steps.analyse.outputs.comment');
     expect(yml).toMatch(/- id: analyse\n\s+run: node/);
