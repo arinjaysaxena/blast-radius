@@ -9,7 +9,7 @@ import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNp
 import type { ResolvedPackage } from '../registry/index.js';
 import { applyIgnore } from '../config/index.js';
 import type { IgnoreRules } from '../config/index.js';
-import { buildReport, renderCodeQuality, renderGithub, renderHtml, renderJson, renderJunit, renderMarkdown, renderSarif, renderText } from '../report/index.js';
+import { buildReport, renderCodeQuality, renderCsv, renderGithub, renderHtml, renderJson, renderJunit, renderMarkdown, renderSarif, renderText } from '../report/index.js';
 import { analyseTransitive } from '../transitive/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
@@ -193,6 +193,7 @@ function render(report: Report, opts: RunOptions): string {
   if (opts.format === 'md') return renderMarkdown(report);
   if (opts.format === 'github') return renderGithub(report, { pathPrefix: opts.sarifPrefix ?? '' });
   if (opts.format === 'junit') return renderJunit(report);
+  if (opts.format === 'csv') return renderCsv(report);
   if (opts.format === 'codequality') return renderCodeQuality(report, { pathPrefix: opts.sarifPrefix ?? '' });
   if (opts.format === 'sarif') return renderSarif(report, { uriPrefix: opts.sarifPrefix ?? '' });
   const root = opts.project;

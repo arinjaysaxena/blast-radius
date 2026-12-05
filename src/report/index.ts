@@ -14,5 +14,6 @@ export type { SarifOptions } from './sarif.js';
 export { renderGithub } from './github.js';
 export type { GithubOptions } from './github.js';
 export { escapeXml, renderJunit } from './junit.js';
+export { CSV_COLUMNS, csvCell, renderCsv } from './csv.js';
 export { buildCodeQuality, renderCodeQuality } from './codequality.js';
 export type { CodeQualityIssue, CodeQualityOptions, CodeQualitySeverity } from './codequality.js';
