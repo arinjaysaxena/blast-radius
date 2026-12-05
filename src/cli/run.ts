@@ -10,7 +10,7 @@ import type { ResolvedPackage } from '../registry/index.js';
 import { applyIgnore } from '../config/index.js';
 import { applySuppressions } from '../suppress/index.js';
 import type { IgnoreRules } from '../config/index.js';
-import { buildReport, renderAzure, renderCheckstyle, renderCodeQuality, renderCsv, renderGithub, renderHtml, renderJson, renderJunit, renderMarkdown, renderSarif, renderSonarQube, renderText } from '../report/index.js';
+import { buildReport, renderAzure, renderCheckstyle, renderCodeQuality, renderCsv, renderGithub, renderHtml, renderJson, renderJunit, renderMarkdown, renderSarif, renderSonarQube, renderTeamCity, renderText } from '../report/index.js';
 import { analyseTransitive } from '../transitive/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
@@ -203,6 +203,7 @@ function render(report: Report, opts: RunOptions): string {
   if (opts.format === 'json') return renderJson(report);
   if (opts.format === 'md') return renderMarkdown(report);
   if (opts.format === 'github') return renderGithub(report, { pathPrefix: opts.sarifPrefix ?? '' });
+  if (opts.format === 'teamcity') return renderTeamCity(report, { pathPrefix: opts.sarifPrefix ?? '' });
   if (opts.format === 'azure') return renderAzure(report, { pathPrefix: opts.sarifPrefix ?? '' });
   if (opts.format === 'junit') return renderJunit(report);
   if (opts.format === 'csv') return renderCsv(report);

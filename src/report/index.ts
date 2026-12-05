@@ -20,6 +20,8 @@ export { OUTPUT_FORMATS, formatChoices, isMachineFormat, isOutputFormat } from '
 export type { OutputFormat } from './formats.js';
 export { escapeAzure, renderAzure } from './azure.js';
 export type { AzureOptions } from './azure.js';
+export { escapeTeamCity, renderTeamCity } from './teamcity.js';
+export type { TeamCityOptions } from './teamcity.js';
 export { buildSonarQube, renderSonarQube } from './sonarqube.js';
 export type { SonarIssue, SonarQubeOptions, SonarReport, SonarSeverity } from './sonarqube.js';
 export { buildCodeQuality, renderCodeQuality } from './codequality.js';

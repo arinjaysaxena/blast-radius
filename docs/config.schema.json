@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string", "description": "Schema location for editor completion; ignored by blast-radius." },
-    "format": { "enum": ["text", "md", "json", "sarif", "html", "github", "junit", "codequality", "csv", "checkstyle", "sonarqube", "azure"], "description": "Same as --format." },
+    "format": { "enum": ["text", "md", "json", "sarif", "html", "github", "junit", "codequality", "csv", "checkstyle", "sonarqube", "azure", "teamcity"], "description": "Same as --format." },
     "failOn": { "enum": ["none", "deprecated", "breaking"], "description": "Same as --fail-on." },
     "offline": { "type": "boolean", "description": "Same as --offline: use only the local cache." },
     "typesFallback": { "type": "boolean", "description": "false is --no-types-fallback: do not fall back to @types/<name>." },

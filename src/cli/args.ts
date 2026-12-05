@@ -65,7 +65,7 @@ export const USAGE = [
   '',
   'options:',
   '  --project <dir>       scan this project for call sites of changed symbols',
-  '  --format text|md|json|sarif|html|github|junit|codequality|csv|checkstyle|sonarqube|azure  report format (default text)',
+  '  --format text|md|json|sarif|html|github|junit|codequality|csv|checkstyle|sonarqube|azure|teamcity  report format (default text)',
   '  --sarif-prefix <dir>  directory of --project relative to the repository root, used in SARIF and github annotation paths',
   '  --out <file>          write the report to a file instead of stdout',
   '  --fail-on <level>     exit with status 1 on breaking or deprecated findings: breaking, deprecated or none',

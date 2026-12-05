@@ -85,3 +85,4 @@ Rules for v1:
 - [x] Inline suppressions: `// blast-radius-ignore-line`, `-next-line` and `-file` comments (optional symbol globs and `-- reason`) drop findings from the report and `--fail-on`
 - [x] `--format sonarqube`: SonarQube/SonarCloud generic external issues; one `OUTPUT_FORMATS` registry now drives the CLI, config parser, error messages and a schema-sync test
 - [x] `--format azure`: Azure Pipelines `##vso[task.logissue]` commands with file, line and rule code, plus the `blastRadiusBreaking` output variable
+- [x] `--format teamcity`: TeamCity `inspectionType`/`inspection` service messages with correct escaping, plus a `blastRadiusBreaking` build statistic
