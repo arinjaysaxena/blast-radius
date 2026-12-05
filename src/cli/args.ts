@@ -1,7 +1,7 @@
 // Command-line argument parsing for the blast-radius CLI.
 import { parseSpec } from '../registry/resolver.js';
 
-export type OutputFormat = 'text' | 'md' | 'json' | 'sarif' | 'html' | 'github' | 'junit' | 'codequality' | 'csv';
+export type OutputFormat = 'text' | 'md' | 'json' | 'sarif' | 'html' | 'github' | 'junit' | 'codequality' | 'csv' | 'checkstyle';
 export type FailOn = 'none' | 'deprecated' | 'breaking';
 export type ColorMode = 'auto' | 'always' | 'never';
 
@@ -62,7 +62,7 @@ export const USAGE = [
   '',
   'options:',
   '  --project <dir>       scan this project for call sites of changed symbols',
-  '  --format text|md|json|sarif|html|github|junit|codequality|csv  report format (default text)',
+  '  --format text|md|json|sarif|html|github|junit|codequality|csv|checkstyle  report format (default text)',
   '  --sarif-prefix <dir>  directory of --project relative to the repository root, used in SARIF and github annotation paths',
   '  --out <file>          write the report to a file instead of stdout',
   '  --fail-on <level>     exit with status 1 on breaking or deprecated findings: breaking, deprecated or none',
@@ -115,7 +115,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       case '--project': o.project = value(); break;
       case '--format': {
         const f = value();
-        if (f !== 'text' && f !== 'md' && f !== 'json' && f !== 'sarif' && f !== 'html' && f !== 'github' && f !== 'junit' && f !== 'codequality' && f !== 'csv') throw new UsageError('--format must be text, md, json, sarif, html, github, junit, codequality or csv');
+        if (f !== 'text' && f !== 'md' && f !== 'json' && f !== 'sarif' && f !== 'html' && f !== 'github' && f !== 'junit' && f !== 'codequality' && f !== 'csv' && f !== 'checkstyle') throw new UsageError('--format must be text, md, json, sarif, html, github, junit, codequality, csv or checkstyle');
         o.format = f;
         break;
       }
