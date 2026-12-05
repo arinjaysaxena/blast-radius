@@ -3,6 +3,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { Finding, Report } from '../model/types.js';
+import { OUTPUT_FORMATS } from '../report/formats.js';
+import type { OutputFormat } from '../report/formats.js';
 
 export const CONFIG_FILE = 'blast-radius.config.json';
 
@@ -14,7 +16,7 @@ export interface IgnoreRules {
 }
 
 export interface FileConfig {
-  format?: 'text' | 'md' | 'json' | 'sarif' | 'html' | 'github' | 'junit' | 'codequality' | 'csv' | 'checkstyle';
+  format?: OutputFormat;
   failOn?: 'none' | 'deprecated' | 'breaking';
   offline?: boolean;
   typesFallback?: boolean;
@@ -33,7 +35,6 @@ export class ConfigError extends Error {
   override readonly name = 'ConfigError';
 }
 
-const FORMATS = ['text', 'md', 'json', 'sarif', 'html', 'github', 'junit', 'codequality', 'csv', 'checkstyle'] as const;
 const FAIL_LEVELS = ['none', 'deprecated', 'breaking'] as const;
 const KEYS = new Set(['$schema', 'format', 'failOn', 'offline', 'typesFallback', 'changelog', 'transitive', 'cache', 'maxFiles', 'jobs', 'baseline', 'ignore']);
 
@@ -69,7 +70,7 @@ export function parseConfig(text: string, label = CONFIG_FILE): FileConfig {
     if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) fail(`"${key}" must be a positive integer`);
     out[key] = v as number;
   };
-  const format = oneOf('format', FORMATS);
+  const format = oneOf('format', OUTPUT_FORMATS);
   if (format) out.format = format;
   const failOn = oneOf('failOn', FAIL_LEVELS);
   if (failOn) out.failOn = failOn;

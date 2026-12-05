@@ -83,3 +83,4 @@ Rules for v1:
 - [x] `--format csv`: one row per finding for spreadsheets and scripts, RFC 4180 quoting, formula-neutralised cells
 - [x] `--format checkstyle`: Checkstyle XML for Jenkins Warnings NG, reviewdog and SonarQube imports
 - [x] Inline suppressions: `// blast-radius-ignore-line`, `-next-line` and `-file` comments (optional symbol globs and `-- reason`) drop findings from the report and `--fail-on`
+- [x] `--format sonarqube`: SonarQube/SonarCloud generic external issues; one `OUTPUT_FORMATS` registry now drives the CLI, config parser, error messages and a schema-sync test

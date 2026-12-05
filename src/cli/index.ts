@@ -11,7 +11,7 @@ import type { CliOptions } from './args.js';
 import { parseSpec } from '../registry/resolver.js';
 import { watchDirs } from './watch.js';
 import type { WatchFn } from './watch.js';
-import { exceedsThreshold } from '../report/index.js';
+import { exceedsThreshold, isMachineFormat } from '../report/index.js';
 import { applyPlan, planFixes, renderPlan } from '../fix/index.js';
 import { createDiffCache, createResolver, run } from './run.js';
 import type { SpecResolver } from './run.js';
@@ -113,7 +113,7 @@ export async function main(argv: readonly string[], deps: MainDeps & WatchDeps =
     }
     if (opts.fix && opts.project) {
       // A machine-readable report on stdout must stay parseable, so the diff goes to the diagnostics stream.
-      const diffOut = !opts.out && (opts.format === 'json' || opts.format === 'sarif' || opts.format === 'html' || opts.format === 'github' || opts.format === 'junit' || opts.format === 'codequality' || opts.format === 'csv' || opts.format === 'checkstyle') ? warn : log;
+      const diffOut = !opts.out && isMachineFormat(opts.format) ? warn : log;
       fixProject(report, opts, diffOut, warn);
     }
     return exceedsThreshold(report, opts.failOn) ? 1 : 0;

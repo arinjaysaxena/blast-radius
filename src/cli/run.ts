@@ -10,7 +10,7 @@ import type { ResolvedPackage } from '../registry/index.js';
 import { applyIgnore } from '../config/index.js';
 import { applySuppressions } from '../suppress/index.js';
 import type { IgnoreRules } from '../config/index.js';
-import { buildReport, renderCheckstyle, renderCodeQuality, renderCsv, renderGithub, renderHtml, renderJson, renderJunit, renderMarkdown, renderSarif, renderText } from '../report/index.js';
+import { buildReport, renderCheckstyle, renderCodeQuality, renderCsv, renderGithub, renderHtml, renderJson, renderJunit, renderMarkdown, renderSarif, renderSonarQube, renderText } from '../report/index.js';
 import { analyseTransitive } from '../transitive/index.js';
 import { checkUpgrade } from '../upgrade/index.js';
 import { ProjectError, loadProject, resolveUsages, scanProject } from '../usage/index.js';
@@ -205,6 +205,7 @@ function render(report: Report, opts: RunOptions): string {
   if (opts.format === 'github') return renderGithub(report, { pathPrefix: opts.sarifPrefix ?? '' });
   if (opts.format === 'junit') return renderJunit(report);
   if (opts.format === 'csv') return renderCsv(report);
+  if (opts.format === 'sonarqube') return renderSonarQube(report, { pathPrefix: opts.sarifPrefix ?? '' });
   if (opts.format === 'checkstyle') return renderCheckstyle(report, { pathPrefix: opts.sarifPrefix ?? '' });
   if (opts.format === 'codequality') return renderCodeQuality(report, { pathPrefix: opts.sarifPrefix ?? '' });
   if (opts.format === 'sarif') return renderSarif(report, { uriPrefix: opts.sarifPrefix ?? '' });
