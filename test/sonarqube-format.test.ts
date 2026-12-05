@@ -64,7 +64,7 @@ describe('output format registry', () => {
     expect(OUTPUT_FORMATS).toContain('sonarqube');
     expect(isOutputFormat('csv')).toBe(true);
     expect(isOutputFormat('xml')).toBe(false);
-    expect(formatChoices().endsWith(' or sonarqube')).toBe(true);
+    expect(formatChoices().endsWith(' or azure')).toBe(true);
     for (const f of OUTPUT_FORMATS) expect(formatChoices()).toContain(f);
   });
 

@@ -1,6 +1,6 @@
 // The report formats the CLI, the config file and the Action accept, kept in one place so that they cannot drift apart.
 
-export const OUTPUT_FORMATS = ['text', 'md', 'json', 'sarif', 'html', 'github', 'junit', 'codequality', 'csv', 'checkstyle', 'sonarqube'] as const;
+export const OUTPUT_FORMATS = ['text', 'md', 'json', 'sarif', 'html', 'github', 'junit', 'codequality', 'csv', 'checkstyle', 'sonarqube', 'azure'] as const;
 
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
 

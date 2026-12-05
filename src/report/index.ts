@@ -18,6 +18,8 @@ export { renderCheckstyle } from './checkstyle.js';
 export { CSV_COLUMNS, csvCell, renderCsv } from './csv.js';
 export { OUTPUT_FORMATS, formatChoices, isMachineFormat, isOutputFormat } from './formats.js';
 export type { OutputFormat } from './formats.js';
+export { escapeAzure, renderAzure } from './azure.js';
+export type { AzureOptions } from './azure.js';
 export { buildSonarQube, renderSonarQube } from './sonarqube.js';
 export type { SonarIssue, SonarQubeOptions, SonarReport, SonarSeverity } from './sonarqube.js';
 export { buildCodeQuality, renderCodeQuality } from './codequality.js';
