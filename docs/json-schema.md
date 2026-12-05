@@ -17,7 +17,7 @@
 | `findings` | `Finding[]` | One entry per place in your code the upgrade affects, sorted by file, line, column |
 | `semantic` | `{ filesChecked, unrelated }` \| null | How the type-check ran; `null` when it did not |
 | `baseline` | `{ suppressed }` | Optional, present when `--baseline` was applied: how many findings the baseline accepted and removed from `findings` (the `summary.findings` and `confirmed` counters are recomputed) |
-| `ignored` | number | Optional, present when `ignore` rules of `blast-radius.config.json` removed findings from `findings`: how many (counters are recomputed like for `baseline`) |
+| `ignored` | number | Optional, present when `ignore` rules of `blast-radius.config.json` or inline `blast-radius-ignore` comments removed findings from `findings`: how many (counters are recomputed like for `baseline`) |
 | `transitive` | `TransitiveImpact[]` | Optional, present only when non-empty: breaking changes in dependencies whose types the package exposes (see below) |
 
 ### `transitive`

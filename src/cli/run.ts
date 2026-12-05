@@ -8,6 +8,7 @@ import type { Report } from '../model/types.js';
 import { PackageCache, PackageResolver, RegistryClient, defaultCacheRoot, loadNpmConfig } from '../registry/index.js';
 import type { ResolvedPackage } from '../registry/index.js';
 import { applyIgnore } from '../config/index.js';
+import { applySuppressions } from '../suppress/index.js';
 import type { IgnoreRules } from '../config/index.js';
 import { buildReport, renderCheckstyle, renderCodeQuality, renderCsv, renderGithub, renderHtml, renderJson, renderJunit, renderMarkdown, renderSarif, renderText } from '../report/index.js';
 import { analyseTransitive } from '../transitive/index.js';
@@ -183,9 +184,19 @@ export async function run(opts: RunOptions, { resolver, warn = () => undefined, 
     upgrade,
     transitive,
   });
-  const filtered = opts.ignore ? applyIgnore(built, opts.ignore).report : built;
+  const ignored = opts.ignore ? applyIgnore(built, opts.ignore).report : built;
+  const projectRoot = opts.project;
+  const filtered = projectRoot ? applySuppressions(ignored, (file) => readSourceFile(projectRoot, file)).report : ignored;
   const report = opts.baseline ? applyBaseline(filtered, opts.baseline).report : filtered;
   return { report, text: render(report, opts) };
+}
+
+function readSourceFile(root: string, file: string): string | undefined {
+  try {
+    return readFileSync(join(root, file), 'utf8');
+  } catch {
+    return undefined;
+  }
 }
 
 function render(report: Report, opts: RunOptions): string {
@@ -199,13 +210,7 @@ function render(report: Report, opts: RunOptions): string {
   if (opts.format === 'sarif') return renderSarif(report, { uriPrefix: opts.sarifPrefix ?? '' });
   const root = opts.project;
   const source = root
-    ? (file: string): string | undefined => {
-        try {
-          return readFileSync(join(root, file), 'utf8');
-        } catch {
-          return undefined;
-        }
-      }
+    ? (file: string): string | undefined => readSourceFile(root, file)
     : undefined;
   if (opts.format === 'html') return renderHtml(report, source ? { source } : {});
   return renderText(report, { color: opts.color ?? false, ...(source ? { source } : {}) });

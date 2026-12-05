@@ -157,7 +157,7 @@ describe('config file on the command line', () => {
     expect(parsed.findings.every((f) => !f.file.endsWith('.test.ts'))).toBe(true);
     expect(parsed.ignored).toBeGreaterThan(0);
     expect(parsed.findings.length).toBeGreaterThan(0);
-    expect(err.join('\n')).toMatch(/config: \d+ findings? matched ignore rules/);
+    expect(err.join('\n')).toMatch(/ignore: \d+ findings? matched ignore rules/);
   });
 
   it('lets command-line flags win over the file', async () => {

@@ -107,7 +107,7 @@ export async function main(argv: readonly string[], deps: MainDeps & WatchDeps =
       warn(`baseline: recorded ${report.findings.length} finding${report.findings.length === 1 ? '' : 's'} in ${opts.baseline}`);
       return 0;
     }
-    if (report.ignored) warn(`config: ${report.ignored} finding${report.ignored === 1 ? '' : 's'} matched ignore rules`);
+    if (report.ignored) warn(`ignore: ${report.ignored} finding${report.ignored === 1 ? '' : 's'} matched ignore rules or inline comments`);
     if (report.baseline && report.baseline.suppressed > 0) {
       warn(`baseline: ${report.baseline.suppressed} known finding${report.baseline.suppressed === 1 ? '' : 's'} suppressed (${opts.baseline ?? 'baseline'})`);
     }

@@ -82,3 +82,4 @@ Rules for v1:
 - [x] `--format codequality`: GitLab Code Quality JSON (`artifacts:reports:codequality`) so findings appear in the merge request widget and diff
 - [x] `--format csv`: one row per finding for spreadsheets and scripts, RFC 4180 quoting, formula-neutralised cells
 - [x] `--format checkstyle`: Checkstyle XML for Jenkins Warnings NG, reviewdog and SonarQube imports
+- [x] Inline suppressions: `// blast-radius-ignore-line`, `-next-line` and `-file` comments (optional symbol globs and `-- reason`) drop findings from the report and `--fail-on`

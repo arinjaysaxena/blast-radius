@@ -122,9 +122,9 @@ export function renderText(report: Report, opts: TextOptions = {}): string {
   if (report.scanned) {
     const accepted = report.baseline?.suppressed ?? 0;
     const ignored = report.ignored ?? 0;
-    if (!report.findings.length && accepted + ignored > 0) out.push(paint('green', `No new findings: ${[accepted > 0 ? `${accepted} known ${plural(accepted, 'finding')} accepted by the baseline` : '', ignored > 0 ? `${ignored} ${plural(ignored, 'finding')} matched ignore rules` : ''].filter(Boolean).join(', ')}.`));
+    if (!report.findings.length && accepted + ignored > 0) out.push(paint('green', `No new findings: ${[accepted > 0 ? `${accepted} known ${plural(accepted, 'finding')} accepted by the baseline` : '', ignored > 0 ? `${ignored} ${plural(ignored, 'finding')} matched ignore rules or inline comments` : ''].filter(Boolean).join(', ')}.`));
     else if (!report.findings.length) out.push(paint('green', 'None of your code is affected by these changes.'));
-    else out.push(`${report.findings.length} ${plural(report.findings.length, 'finding')}, ${s.confirmed} confirmed by the type-check${accepted > 0 ? `; ${accepted} known accepted by the baseline` : ''}${ignored > 0 ? `; ${ignored} ignored by config` : ''}.`);
+    else out.push(`${report.findings.length} ${plural(report.findings.length, 'finding')}, ${s.confirmed} confirmed by the type-check${accepted > 0 ? `; ${accepted} known accepted by the baseline` : ''}${ignored > 0 ? `; ${ignored} ignored by rules or comments` : ''}.`);
   } else {
     const breaking = report.changes.filter((c) => c.breaking);
     for (const c of breaking.slice(0, max)) out.push(`${paint('red', '✖')} ${c.name}  ${paint('red', 'BREAKING')}  ${c.reasons[0] ?? c.change}`);
